@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductWriterController;
 use App\Http\Controllers\Admin\ShareController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
@@ -93,6 +94,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/produits/creer', [ProductController::class, 'create'])->name('products.create');
         Route::post('/produits', [ProductController::class, 'store'])->name('products.store');
         Route::get('/produits/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+        Route::post('/produits/ia', ProductWriterController::class)->middleware('throttle:ai')->name('products.ai');
         Route::put('/produits/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
 
         // S20 : boutique (infos, ouvert / fermé)

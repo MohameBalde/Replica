@@ -75,6 +75,8 @@ Chaque skill écrit dans `replica/`. Règle : on clone **les fonctionnalités**,
 - Lot 5 (27 décembre) : **logo et photo de couverture** par boutique (Réglages > Boutique), page d'accueil avec des **photos de personnes** (fictives, créées avec une IA dans Canva : toujours le dire, ne jamais les présenter comme de vrais clients).
 - Lot 6 (27 décembre) : **n° de transaction obligatoire** pour Orange Money / MTN (doublon signalé), **fiche course du livreur** (`/course/{jeton}`, sans connexion, 7 jours au plus) et bouton **« Relancer »** pour les commandes jamais envoyées sur WhatsApp.
 - Lot 7 (27 décembre) : **codes promo** (Réglages > Promos, formules Commerçant et Pro, lien `?promo=CODE`) et **avis clients** (seulement après une commande livrée, page `/{boutique}/avis`, réponse et masquage dans Commandes > Avis ; la note reste toujours comptée).
+- Lot 8 (27 décembre) : **fiche produit écrite par l'IA** à partir de la photo (nom, description, texte de statut), formule **Pro** seulement, 60 fiches par mois. **Éteinte** tant que Mohamed n'a pas posé sa clé Anthropic avec `artisan wanllan:ia` (étapes : `replica/deploy.md`). Modèle complet par défaut, modèle économique avec `--modele=economique` ; à choisir après `--comparer`.
+- Relecture du modèle le 27 décembre : 8 fonctions manquantes ajoutées à la grille, parité **87,8 / 100**. Plan 2027 recommandé : `replica/roadmap-2027.md` (PNG à côté).
 - Piège connu : les tests tournent sur SQLite, qui ne vérifie pas la longueur des colonnes. Avant une PR qui touche la base, relancer aussi les tests sur MariaDB (voir `replica/build-log.md`, bug « Payée en partie » corrigé le 18 octobre).
 - Hébergement choisi : **AWS Lightsail, région Paris** (serveur 1 Go à 7 $/mois, sauvegardes quotidiennes). Étude comparative et raisons : `replica/hosting.md`. Mohamed a une carte qui paie en dollars. Compte AWS ouvert le 16 octobre (double authentification par passkey, alerte de budget à 10 $).
 - Domaine **wanllan.com** acheté chez **Spaceship** le 17 octobre 2026 (9,08 $, puis 10,18 $/an, renouvellement automatique) ; DNS chez Spaceship. E-mail pro : Zoho Mail formule gratuite, configuré le 17 octobre sur wanllan.com (MX, SPF, DKIM, DMARC chez Spaceship) : contact@wanllan.com (administrateur, organisation « Balde Tech ») et mohamedbalde@wanllan.com ; 3 boîtes libres sur 5.
@@ -85,7 +87,7 @@ Chaque skill écrit dans `replica/`. Règle : on clone **les fonctionnalités**,
   1. ~~alerte « nouvelle commande »~~ (fait le 28 octobre), ~~n° de transaction Mobile Money obligatoire~~ (fait le 27 décembre) ;
   2. ~~fiche course livreur et bouton « Relancer »~~ (fait le 27 décembre) ;
   3. du 9 au 15 novembre : retours de la bêta ; **Google Sheets** seulement si 2 commerçants le demandent ;
-  4. reporté à 2027 : descriptions par IA (coût mensuel) et FCFA / autres pays.
+  4. ~~descriptions par IA~~ (fait le 27 décembre, formule Pro) ; reporté : FCFA / autres pays.
 - Suite : bêta du 26 octobre, puis brique 2 (caisse et stock hors ligne) en janvier 2027.
 
 ### Autres pistes

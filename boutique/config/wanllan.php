@@ -22,6 +22,15 @@ return [
     // Rappel affiché dans l'espace commerçant avant la fin de l'abonnement.
     'reminder_days' => 3,
 
+    // Aide à l'écriture par IA (formule Pro). La clé se pose avec « artisan wanllan:ia » ;
+    // sans clé, la fonction n'apparaît nulle part.
+    'ai' => [
+        'key' => env('WANLLAN_AI_KEY'),
+        'model' => env('WANLLAN_AI_MODEL'),
+        'monthly_quota' => (int) env('WANLLAN_AI_MONTHLY_QUOTA', 60),
+        'file' => null,
+    ],
+
     // Alerte « nouvelle commande » (notifications de l'app installée). Sans ces variables,
     // la paire de clés est créée une fois et gardée dans storage/app/private/vapid.json.
     'vapid' => [

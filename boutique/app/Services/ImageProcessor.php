@@ -148,6 +148,30 @@ class ImageProcessor
         return preg_replace('/\.[a-z0-9]+$/i', '', $path).'-og.jpg';
     }
 
+    /** Photo réduite en JPEG, sans les données du téléphone (date, position GPS) : pour l'aide à l'écriture par IA. */
+    public function jpeg(UploadedFile|string $source, int $max = 768): string
+    {
+        $src = $source instanceof UploadedFile ? $this->load($source) : @imagecreatefromstring($source);
+        if (! $src) {
+            throw new RuntimeException('Image illisible.');
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $ratio = min(1, $max / max($w, $h));
+        $nw = max(1, (int) round($w * $ratio));
+        $nh = max(1, (int) round($h * $ratio));
+        $canvas = imagecreatetruecolor($nw, $nh);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        imagecopyresampled($canvas, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        imagedestroy($src);
+
+        ob_start();
+        imagejpeg($canvas, null, 82);
+        imagedestroy($canvas);
+
+        return (string) ob_get_clean();
+    }
+
     private function load(UploadedFile $file): \GdImage
     {
         $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));

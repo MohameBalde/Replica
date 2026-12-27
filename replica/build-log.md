@@ -1,8 +1,20 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 190 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
-Parité (`replica-diff/parity.py`) : **97,4 / 100**, indispensables **22 sur 22**.
+Tests : 199 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Parité (`replica-diff/parity.py`) : **87,8 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille.
+
+## 2026-12-27 : lot 8, fiche produit écrite par l'IA (formule Pro)
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| « Écrire ma fiche avec l'IA » (formulaire produit) | fait, **éteint** tant que la clé n'est pas posée | essai avec la vraie API (aucune clé ici : réponses simulées dans les tests) | le serveur n'a que 5 processus PHP : 2 demandes en même temps au plus, 40 s au plus, aucun nouvel essai automatique |
+| `artisan wanllan:ia` | fait | — | une clé qui ne marche pas n'est pas gardée, pour ne jamais montrer un bouton en panne |
+
+- **Ce que ça fait** : la photo donne un nom, une description, un texte pour le statut WhatsApp et la liste de ce que l'IA ne peut pas voir (pointures, matière). Rien n'est enregistré tout seul ; un nom déjà tapé n'est jamais remplacé, et une description seulement après confirmation.
+- **Règles données à l'IA** : pas de prix, de marque, de matière ni « original » si le commerçant ne l'a pas écrit ; jamais décrire la personne sur la photo.
+- **Vie privée** : photo réduite à 768 px, sans position GPS ; aucune donnée client, ni nom de boutique. Annoncé dans Confidentialité et Conditions quand la fonction est ouverte.
+- **Coût** : 60 fiches par boutique et par mois ; table `ai_usages` (jetons seulement, jamais le texte ni la photo). Estimation avant essai réel : environ 0,015 $ par fiche avec le modèle complet, quarante fois moins avec le modèle économique.
 
 ## 2026-12-27 : lot 7, vendre plus : codes promo et avis de clients livrés
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\OpeningHours;
+use App\Support\AiSettings;
 use App\Support\Plans;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -120,6 +121,12 @@ class Store extends Model
     public function canUsePromos(): bool
     {
         return Plans::get($this->activePlan())['promos'];
+    }
+
+    /** « Écrire ma fiche avec l'IA » : formule Pro, et seulement si une clé est posée sur le serveur. */
+    public function canUseAi(): bool
+    {
+        return AiSettings::enabled() && Plans::get($this->activePlan())['ai'];
     }
 
     public function canAddProduct(): bool

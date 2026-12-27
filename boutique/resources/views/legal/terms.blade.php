@@ -46,7 +46,7 @@
         <p>Wanllan répond du bon fonctionnement de son service, pas des ventes entre commerçants et clients. Sa responsabilité est limitée aux sommes payées par le commerçant à Wanllan pendant les 12 derniers mois.</p>
 
         <h2>9. Vos contenus, notre marque</h2>
-        <p>Vos photos et vos textes restent à vous. Vous autorisez Wanllan à les afficher, seulement pour faire fonctionner votre boutique. Le nom Wanllan, son logo et l'application appartiennent à leur éditeur.</p>
+        <p>Vos photos et vos textes restent à vous. Vous autorisez Wanllan à les afficher, seulement pour faire fonctionner votre boutique. @if (\App\Support\AiSettings::enabled())Les textes proposés par l'IA peuvent contenir des erreurs : relisez-les, vous restez responsable de vos fiches. @endif Le nom Wanllan, son logo et l'application appartiennent à leur éditeur.</p>
 
         <h2>10. Fermer son compte</h2>
         <p>Vous pouvez supprimer votre compte à tout moment : Réglages, puis « Supprimer mon compte ». Tout est effacé (voir la <a href="{{ route('legal.privacy') }}">politique de confidentialité</a>).</p>
