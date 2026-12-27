@@ -63,6 +63,15 @@
         </div>
     </section>
 
+    @if ($order->review)
+        <section class="section">
+            <h2 class="section-title">Avis du client</h2>
+            <p><x-stars :rating="$order->review->rating" /></p>
+            @if ($order->review->comment)<p class="mt-1 [overflow-wrap:anywhere]">« {{ $order->review->comment }} »</p>@endif
+            <a href="{{ route('admin.reviews.index') }}" class="inline-flex min-h-tap items-center text-sm font-semibold text-accent">Répondre →</a>
+        </section>
+    @endif
+
     @if ($order->paymentProofs->isNotEmpty())
         <section class="section">
             <h2 class="section-title">Captures de paiement</h2>

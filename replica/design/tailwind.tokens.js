@@ -30,6 +30,7 @@ module.exports = {
     "focus": "var(--color-focus)",
     "gold": "var(--color-gold)",
     "on-gold": "var(--color-on-gold)",
+    "star": "var(--color-star)",
     "transparent": "transparent",
     "current": "currentColor"
   },

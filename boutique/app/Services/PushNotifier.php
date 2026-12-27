@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\PushSubscription;
+use App\Models\Review;
 use App\Models\User;
 use GuzzleHttp\Client;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\VAPID;
 use Minishlink\WebPush\WebPush;
@@ -90,13 +92,19 @@ class PushNotifier
             'Client : '.$order->customer_name.'. Touchez pour voir la commande.');
     }
 
-    private function about(Order $order, string $title, string $body): int
+    public function newReview(Order $order, Review $review): int
+    {
+        return $this->about($order, 'Nouvel avis : '.str_repeat('★', $review->rating).str_repeat('☆', 5 - $review->rating),
+            $review->author.($review->comment ? ' : '.Str::limit(Str::squish($review->comment), 120, '…') : ' a noté sa commande n° '.$order->number.'.'), route('admin.reviews.index'));
+    }
+
+    private function about(Order $order, string $title, string $body, ?string $url = null): int
     {
         $order->loadMissing('store');
 
         return $this->send($order->store->user_id, [
             'title' => $title, 'body' => $body,
-            'url' => route('admin.orders.show', $order->id),
+            'url' => $url ?? route('admin.orders.show', $order->id),
             'tag' => 'commande-'.$order->id,
         ]);
     }

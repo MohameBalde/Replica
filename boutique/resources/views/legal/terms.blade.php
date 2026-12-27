@@ -2,7 +2,7 @@
     @php($support = phone_display(config('wanllan.support_whatsapp')))
     <article class="legal">
         <h1>Conditions d'utilisation</h1>
-        <p class="text-text-muted">Mise à jour : 16 octobre 2026</p>
+        <p class="text-text-muted">Mise à jour : 27 décembre 2026</p>
 
         <h2>1. Le service</h2>
         <p>Wanllan permet à un commerçant de créer une boutique en ligne, de partager son lien et de recevoir ses commandes sur WhatsApp. Wanllan n'est pas le vendeur : chaque vente se fait entre le commerçant et son client.</p>
@@ -18,6 +18,7 @@
         <ul>
             <li>Vendre seulement des produits autorisés en Guinée. Interdit : armes, drogues, médicaments sans autorisation, contrefaçons, produits volés, contenus trompeurs ou choquants.</li>
             <li>Afficher des prix, des photos et des stocks honnêtes.</li>
+            <li>Ne pas écrire de faux avis. Les avis viennent des clients livrés : le commerçant peut répondre ou masquer un commentaire, mais la note reste comptée.</li>
             <li>Livrer ce qui a été commandé et payé, et régler lui-même les retours et les remboursements avec ses clients.</li>
             <li>Utiliser les numéros et adresses de ses clients seulement pour leurs commandes : pas de messages en masse non demandés.</li>
         </ul>

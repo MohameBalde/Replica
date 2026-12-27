@@ -27,6 +27,7 @@ class Plans
                 'monthly' => 0,
                 'max_products' => 15,
                 'badge' => true,
+                'promos' => false,
                 'features' => ['15 produits', 'Commandes illimitées', 'Paiement à la livraison contrôlé', 'Orange Money et MTN MoMo'],
             ],
             self::MERCHANT => [
@@ -35,7 +36,8 @@ class Plans
                 'monthly' => (int) config('wanllan.prices.merchant'),
                 'max_products' => null,
                 'badge' => true,
-                'features' => ['Produits illimités', 'Tout ce qu\'il y a dans Découverte', '« Ce qui fait vendre » : ventes par pub', 'Support WhatsApp'],
+                'promos' => true,
+                'features' => ['Produits illimités', 'Tout ce qu\'il y a dans Découverte', 'Codes promo', '« Ce qui fait vendre » : ventes par pub', 'Support WhatsApp'],
             ],
             self::PRO => [
                 'name' => 'Pro',
@@ -43,6 +45,7 @@ class Plans
                 'monthly' => (int) config('wanllan.prices.pro'),
                 'max_products' => null,
                 'badge' => false,
+                'promos' => true,
                 'features' => ['Tout ce qu\'il y a dans Commerçant', 'Sans la mention « créée avec Wanllan »', 'Support prioritaire', 'Mise en place de la boutique offerte avec l\'année'],
             ],
         ];

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\DeliveryMethod;
 use App\Models\Order;
 use App\Models\PaymentMethod;
+use App\Models\PromoCode;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Variant;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 class OrderPlacer
 {
     /**
-     * @param  array{name:string, phone:string, address:?string, note:?string, delivery_method_id:int, payment_method_id:int, answers?:list<array{q:string, a:string}>}  $data
+     * @param  array{name:string, phone:string, address:?string, note:?string, delivery_method_id:int, payment_method_id:int, answers?:list<array{q:string, a:string}>, promo_code?:?string}  $data
      */
     public function place(Store $store, Cart $cart, array $data, string $source = 'direct', ?string $campaign = null): Order
     {
@@ -45,7 +46,17 @@ class OrderPlacer
             ]);
         }
 
-        $total = $subtotal + $delivery->fee;
+        // Remise : seulement le code que le client a vu sur son récapitulatif, vérifié à nouveau avec son numéro.
+        $promo = null;
+        if (filled($data['promo_code'] ?? null)) {
+            $promo = Promo::find($store, $data['promo_code']);
+            $refusal = $promo ? $promo->refusal($subtotal, $data['phone']) : 'Ce code promo n\'est plus valable.';
+            if ($refusal) {
+                self::refusePromo($store, $refusal);
+            }
+        }
+        $discount = $promo?->discount($subtotal) ?? 0;
+        $total = $subtotal - $discount + $delivery->fee;
 
         // Le moyen de paiement doit être permis pour CETTE commande, pas seulement affiché.
         $payment = PaymentOptions::available($store, $delivery, $total, $data['phone'])
@@ -69,13 +80,22 @@ class OrderPlacer
             'delivery_method_id' => $delivery->id,
             'delivery_method_name' => $delivery->name,
             'delivery_fee' => $delivery->fee,
+            'discount' => $discount,
+            'promo_code' => $promo?->code,
             'payment_method_id' => $payment->id,
             'payment_method_type' => $payment->type,
             'subtotal' => $subtotal,
             'total' => $total,
             'source' => $source,
             'campaign' => $campaign,
-        ], 'cart');
+        ], 'cart', $promo);
+    }
+
+    /** Le code est retiré : le récapitulatif montre le nouveau total avant que le client valide à nouveau. */
+    private static function refusePromo(Store $store, string $reason): never
+    {
+        Promo::forget($store);
+        throw ValidationException::withMessages(['cart' => $reason.' Le total a été recalculé sans la remise : vérifiez-le, puis validez à nouveau.']);
     }
 
     /**
@@ -136,13 +156,21 @@ class OrderPlacer
      * Une ligne peut porter son propre prix unitaire (commande saisie à la main, ou
      * prix de la variante + suppléments pour le panier) et ses suppléments.
      */
-    private function persist(Store $store, Collection $lines, string $name, string $phone, ?string $address, array $attributes, string $errorKey): Order
+    private function persist(Store $store, Collection $lines, string $name, string $phone, ?string $address, array $attributes, string $errorKey, ?PromoCode $promo = null): Order
     {
-        return DB::transaction(function () use ($store, $lines, $name, $phone, $address, $attributes, $errorKey) {
+        return DB::transaction(function () use ($store, $lines, $name, $phone, $address, $attributes, $errorKey, $promo) {
             // Numéro lisible par boutique (#1001...), pris sous verrou.
             $lockedStore = Store::whereKey($store->id)->lockForUpdate()->first();
             $number = $lockedStore->next_order_number;
             $lockedStore->increment('next_order_number');
+
+            // Boutique verrouillée : deux commandes au même instant ne dépassent ni le nombre d'utilisations, ni « une fois par client ».
+            if ($promo) {
+                if ($refusal = $promo->refresh()->refusal($attributes['subtotal'], $phone)) {
+                    self::refusePromo($store, $refusal);
+                }
+                $promo->increment('uses');
+            }
 
             $customer = $store->customers()->firstOrNew(['phone' => $phone]);
             $customer->name = $name;
@@ -223,6 +251,9 @@ class OrderPlacer
                 ]);
             }
 
+            if ($locked->promo_code) {
+                PromoCode::where('store_id', $locked->store_id)->where('code', $locked->promo_code)->where('uses', '>', 0)->decrement('uses');
+            }
             $locked->update(['status' => 'cancelled', 'cancelled_at' => now()]);
         });
 

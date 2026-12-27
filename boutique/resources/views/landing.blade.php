@@ -77,12 +77,17 @@
                     ['pin', 'La Guinée dans l\'app', 'Prix en GNF, numéros +224, livraison par commune de Conakry et par ville : Kankan, Labé, Nzérékoré…'],
                     ['chart', 'Savoir quelle pub fait vendre', 'Chaque lien est étiqueté : vous voyez combien de visites et de ventes viennent de Facebook, TikTok ou WhatsApp.'],
                     ['signal', 'Rapide même en 3G', 'Pages légères et photos compressées automatiquement : vos clients ne s\'impatientent pas.'],
-                    ['lock', 'Captures de paiement privées', 'Le client envoie sa capture Orange Money ; vous seul la voyez, avec un rappel de vérifier sur votre téléphone.'],
+                    ['lock', 'Un paiement facile à vérifier', 'Le client envoie sa capture et le n° de transaction Orange Money ou MTN. Vous seul les voyez, et un n° déjà utilisé est signalé.'],
+                    ['phone', 'Votre livreur a tout sur son téléphone', 'Adresse, numéro du client, montant à encaisser : un message WhatsApp suffit. Vous êtes prévenu quand il a livré.'],
+                    ['tag', 'Codes promo', '« TABASKI10 : −10 % » : partagez le lien, la remise se met toute seule et vous voyez ce qu\'elle rapporte. Formules Commerçant et Pro.'],
+                    ['star', 'Des avis de clients livrés', 'Seul un client qui a reçu sa commande peut noter votre boutique. De quoi rassurer les suivants.'],
                 ] as [$icon, $t, $d])
-                    <div class="card p-4">
-                        <span class="grid size-11 place-items-center rounded-md bg-accent-soft text-accent"><x-icon :name="$icon" /></span>
-                        <h3 class="mt-3 font-bold">{{ $t }}</h3>
-                        <p class="text-sm text-text-muted">{{ $d }}</p>
+                    <div class="card flex gap-3 p-4 md:block">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"><x-icon :name="$icon" /></span>
+                        <div>
+                            <h3 class="font-bold md:mt-3">{{ $t }}</h3>
+                            <p class="text-sm text-text-muted">{{ $d }}</p>
+                        </div>
                     </div>
                 @endforeach
             </div>

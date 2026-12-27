@@ -48,8 +48,35 @@
             @endforeach
         </ul>
 
+        @if ($store->canUsePromos())
+            <section class="px-4 py-4" id="promo">
+                @if ($promo && ! $promo['refusal'])
+                    <form method="POST" action="{{ route('shop.promo', $store) }}" class="flex items-center gap-3 rounded-md bg-success-soft px-3 py-1 text-on-success-soft">
+                        @csrf
+                        <p class="min-w-0 flex-1"><strong>{{ $promo['code']->code }}</strong> · {{ $promo['code']->label() }}</p>
+                        <button class="min-h-tap px-2 text-sm font-semibold underline" type="submit">Retirer</button>
+                    </form>
+                @else
+                    @if ($promo)<p class="mb-3 rounded-md bg-warning-soft px-3 py-2 text-sm text-on-warning-soft">{{ $promo['refusal'] }}</p>@endif
+                    <form method="POST" action="{{ route('shop.promo', $store) }}">
+                        @csrf
+                        <label class="label" for="promo-code">Code promo <span class="font-normal text-text-muted">(si vous en avez un)</span></label>
+                        <div class="flex gap-2">
+                            <input class="input min-w-0 flex-1 uppercase @error('promo') is-invalid @enderror" id="promo-code" name="promo" value="{{ old('promo') }}" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                            <button class="btn btn-secondary w-auto shrink-0 px-4" type="submit">Appliquer</button>
+                        </div>
+                        @error('promo')<p class="error">{{ $message }}</p>@enderror
+                    </form>
+                @endif
+            </section>
+        @endif
+
         <div class="sticky-bar mt-auto">
-            <div class="mb-3 flex justify-between text-lg font-bold"><span>Sous-total</span><span>{{ gnf($subtotal) }}</span></div>
+            @if ($promo && $promo['discount'])
+                <div class="flex justify-between text-sm"><span>Articles</span><span>{{ gnf($subtotal) }}</span></div>
+                <div class="mb-1 flex justify-between text-sm text-on-success-soft"><span>Remise {{ $promo['code']->code }}</span><span>−{{ gnf($promo['discount']) }}</span></div>
+            @endif
+            <div class="mb-3 flex justify-between text-lg font-bold"><span>Sous-total</span><span>{{ gnf($subtotal - ($promo['discount'] ?? 0)) }}</span></div>
             @if ($closed = $store->closedNotice())
                 <p class="mb-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-on-warning-soft">{{ $closed }}</p>
                 <button class="btn btn-secondary btn-lg" type="button" disabled>Commander</button>

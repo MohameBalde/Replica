@@ -16,6 +16,7 @@
     <form method="POST" action="{{ route('shop.checkout.store', $store) }}" id="checkout" class="flex flex-1 flex-col" novalidate
           onsubmit="this.querySelector('[type=submit]').disabled = true">
         @csrf
+        <input type="hidden" name="promo_code" value="{{ $discount ? $promo['code']->code : '' }}">
 
         <section class="section">
             <div class="field">
@@ -99,9 +100,17 @@
             </ul>
             <div class="mt-3 space-y-1 border-t border-border pt-3 text-sm">
                 <div class="flex justify-between"><span>Articles</span><span>{{ gnf($subtotal) }}</span></div>
+                @if ($discount)
+                    <div class="flex justify-between text-on-success-soft"><span>Remise {{ $promo['code']->code }}</span><span class="whitespace-nowrap">−{{ gnf($discount) }}</span></div>
+                @endif
                 <div class="flex justify-between"><span>Livraison</span><span id="fee"></span></div>
-                <div class="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span id="total">{{ gnf($subtotal) }}</span></div>
+                <div class="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span id="total">{{ gnf($subtotal - $discount) }}</span></div>
             </div>
+            @if ($promo && $promo['refusal'])
+                <p class="help">{{ $promo['refusal'] }}</p>
+            @elseif (! $discount && $store->canUsePromos())
+                <a href="{{ route('shop.cart', $store) }}#promo" class="mt-2 inline-flex min-h-tap items-center text-sm font-semibold text-accent">J'ai un code promo</a>
+            @endif
         </section>
 
         <div class="sticky-bar mt-auto">

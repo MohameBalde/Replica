@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Services\Cart;
 use App\Services\OrderPlacer;
 use App\Services\PaymentOptions;
+use App\Services\Promo;
 use App\Services\PushNotifier;
 use App\Services\SourceTracker;
 use App\Support\Phone;
@@ -27,14 +28,16 @@ class CheckoutController extends Controller
         }
 
         $subtotal = (int) $lines->sum('line_total');
+        $promo = Promo::forCart($store, $subtotal);
+        $discount = $promo['discount'] ?? 0;
         $deliveryMethods = $store->deliveryMethods()->where('is_active', true)->get();
 
         // Pour chaque mode de livraison : les moyens de paiement permis et la raison
         // d'un éventuel refus du paiement à la livraison. Alpine s'en sert pour
         // masquer les options ; le serveur revérifie de toute façon.
         $cod = $store->cashOnDelivery();
-        $options = $deliveryMethods->mapWithKeys(function ($d) use ($store, $subtotal, $cod) {
-            $total = $subtotal + $d->fee;
+        $options = $deliveryMethods->mapWithKeys(function ($d) use ($store, $subtotal, $discount, $cod) {
+            $total = $subtotal - $discount + $d->fee;
 
             return [$d->id => [
                 'fee' => $d->fee,
@@ -50,7 +53,7 @@ class CheckoutController extends Controller
 
         $closed = $store->closedNotice();
 
-        return view('shop.checkout', compact('store', 'lines', 'subtotal', 'deliveryMethods', 'paymentMethods', 'options', 'closed'));
+        return view('shop.checkout', compact('store', 'lines', 'subtotal', 'deliveryMethods', 'paymentMethods', 'options', 'closed', 'promo', 'discount'));
     }
 
     public function store(Request $request, Store $store, OrderPlacer $placer): RedirectResponse
@@ -80,6 +83,7 @@ class CheckoutController extends Controller
             'payment_method_id' => ['required', 'integer'],
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
+            'promo_code' => ['nullable', 'string', 'max:20'],
         ] + $rules, [
             'name.required' => 'Indiquez votre nom.',
             'phone.required' => 'Indiquez votre numéro WhatsApp.',
@@ -111,6 +115,7 @@ class CheckoutController extends Controller
         $source = SourceTracker::current($store);
         $order = $placer->place($store, $cart, $data, $source['source'], $source['campaign']);
         $cart->clear();
+        Promo::forget($store);
 
         // Alerte sur les appareils du commerçant, envoyée après la réponse : le client n'attend pas.
         defer(fn () => app(PushNotifier::class)->newOrder($order));

@@ -13,7 +13,9 @@
         {{-- Étape suivante, selon le moyen de paiement --}}
         <section class="section">
             @php $manual = $order->source === \App\Models\Order::MANUAL; // saisie par la boutique : rien à envoyer @endphp
-            @if ($order->isCashOnDelivery() && $order->payment_status === 'unpaid')
+            @if ($order->isDelivered() && ($order->isCashOnDelivery() || $order->payment_status === 'paid'))
+                <p class="text-lg font-bold">Merci pour votre commande !</p>
+            @elseif ($order->isCashOnDelivery() && $order->payment_status === 'unpaid')
                 <p class="text-lg font-bold">{{ $manual ? 'Votre commande' : 'Dernière étape : envoyez votre commande' }}</p>
                 <p class="mt-1 text-text-muted">Vous paierez <strong class="text-text">{{ gnf($order->total) }}</strong> en espèces à la réception.</p>
             @elseif ($order->paymentMethod && $order->payment_status === 'unpaid')
@@ -56,11 +58,43 @@
                 </form>
             @endif
 
-            @unless ($manual)
+            @unless ($manual || $order->isDelivered())
                 <a href="{{ route('invoice.whatsapp', $order) }}" class="btn btn-whatsapp btn-lg mt-4">
                     <x-icon name="message" :size="20" /> {{ $order->whatsapp_sent_at ? 'Renvoyer sur WhatsApp' : 'Envoyer ma commande sur WhatsApp' }}
                 </a>
             @endunless
+        </section>
+    @endif
+
+    @if ($order->isDelivered() && $order->source !== \App\Models\Order::MANUAL)
+        <section class="section scroll-mt-4" id="avis">
+            <h2 class="section-title">{{ $order->review ? 'Votre avis' : 'Votre commande est livrée : votre avis ?' }}</h2>
+            @if ($order->canBeReviewed())
+                <form method="POST" action="{{ route('invoice.review', $order) }}">
+                    @csrf
+                    <fieldset>
+                        <legend class="sr-only">Votre note</legend>
+                        <div class="grid grid-cols-5 gap-2">
+                            @foreach ([1 => 'Très mauvais', 2 => 'Mauvais', 3 => 'Moyen', 4 => 'Bien', 5 => 'Très bien'] as $n => $word)
+                                <label class="choice min-h-tap flex-col items-center gap-0 p-2 text-center has-[:checked]:p-[7px]">
+                                    <input type="radio" name="rating" value="{{ $n }}" class="sr-only" required @checked((int) old('rating', $order->review?->rating) === $n)>
+                                    <span class="font-bold" aria-hidden="true">{{ $n }} <span class="text-star">★</span></span>
+                                    <span class="text-xs text-text-muted">{{ $word }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    @error('rating')<p class="error">{{ $message }}</p>@enderror
+                    <label class="label mt-3" for="comment">Un mot pour les autres clients <span class="font-normal text-text-muted">(facultatif)</span></label>
+                    <textarea class="input" id="comment" name="comment" rows="2" maxlength="500">{{ old('comment', $order->review?->comment) }}</textarea>
+                    @error('comment')<p class="error">{{ $message }}</p>@enderror
+                    <p class="help">Avis public, signé « {{ \App\Models\Review::signature($order->customer_name) }} ».</p>
+                    <button class="btn btn-primary mt-2" type="submit">{{ $order->review ? 'Modifier mon avis' : 'Envoyer mon avis' }}</button>
+                </form>
+                @if ($order->review?->reply)<p class="mt-3 rounded-md bg-surface p-3 text-sm"><strong>{{ $store->name }} :</strong> {{ $order->review->reply }}</p>@endif
+            @else
+                <p class="text-sm text-text-muted">Votre client peut laisser son avis ici.</p>
+            @endif
         </section>
     @endif
 

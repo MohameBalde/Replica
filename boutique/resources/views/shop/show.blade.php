@@ -7,11 +7,18 @@
         <div class="min-w-0 flex-1">
             <h1 class="truncate text-lg font-semibold lg:text-display">{{ $store->name }}</h1>
             <p class="truncate text-sm text-text-muted">{{ $store->city }}{{ $store->description ? ' · '.$store->description : '' }}</p>
+            @if ($rating['count'])
+                <a href="{{ route('shop.reviews', $store) }}" class="relative inline-flex items-center gap-1 text-sm after:absolute after:-inset-3"><x-stars :rating="$rating['average']" /> <span class="font-semibold">{{ number_format($rating['average'], 1, ',') }}</span> <span class="text-text-muted underline">({{ $rating['count'] }} avis)</span></a>
+            @endif
         </div>
         @php $hours = $store->is_open ? $store->openingHours()->status(\Carbon\CarbonImmutable::now()) : null; @endphp
         @php $openNow = $store->is_open && ($hours['open'] ?? true); @endphp
         <span class="badge {{ $openNow ? 'badge-success' : 'badge-warning' }}">{{ $openNow ? 'Ouvert' : 'Fermé' }}</span>
     </header>
+
+    @if ($promo)
+        <p class="mx-4 mb-2 rounded-md bg-success-soft px-3 py-2 text-sm font-semibold text-on-success-soft lg:mx-8">🎁 Code {{ $promo->code }} : {{ $promo->label() }}{{ $promo->min_order ? ' dès '.gnf($promo->min_order).' d\'articles' : '' }}. La remise se met toute seule dans le panier.</p>
+    @endif
 
     @if (! $store->is_open)
         <p class="mx-4 mb-2 rounded-md bg-warning-soft lg:mx-8 px-3 py-2 text-sm text-on-warning-soft">La boutique est fermée pour le moment. Vous pouvez regarder les produits ; les commandes reprendront bientôt.</p>

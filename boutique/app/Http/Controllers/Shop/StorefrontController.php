@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Store;
 use App\Services\Cart;
+use App\Services\Promo;
 use App\Services\SourceTracker;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,6 +17,7 @@ class StorefrontController extends Controller
     public function show(Request $request, Store $store): View
     {
         SourceTracker::capture($request, $store);
+        Promo::capture($request, $store);
 
         $categories = $store->categories()->whereHas('products', fn ($q) => $q->where('is_visible', true))->get();
         $categoryId = $categories->firstWhere('id', (int) $request->query('cat'))?->id;
@@ -31,6 +33,8 @@ class StorefrontController extends Controller
 
         return view('shop.show', [
             'store' => $store,
+            'promo' => Promo::current($store),
+            'rating' => $store->ratingSummary(),
             'categories' => $categories,
             'categoryId' => $categoryId,
             'products' => $products,
@@ -44,6 +48,7 @@ class StorefrontController extends Controller
     {
         abort_unless($product->is_visible, 404);
         SourceTracker::capture($request, $store);
+        Promo::capture($request, $store);
 
         $product->load('variants', 'images');
         $cart = new Cart($store);

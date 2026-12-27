@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -68,7 +69,7 @@ class Order extends Model
     protected $fillable = [
         'customer_id', 'number', 'public_token', 'status', 'payment_status', 'fulfillment_status',
         'customer_name', 'customer_phone', 'address', 'note', 'answers', 'delivery_method_id', 'delivery_method_name',
-        'delivery_fee', 'payment_method_id', 'payment_method_type', 'subtotal', 'total', 'currency',
+        'delivery_fee', 'discount', 'promo_code', 'payment_method_id', 'payment_method_type', 'subtotal', 'total', 'currency',
         'source', 'campaign', 'internal_note', 'whatsapp_sent_at', 'cancelled_at',
     ];
 
@@ -78,6 +79,7 @@ class Order extends Model
             'number' => 'integer',
             'subtotal' => 'integer',
             'delivery_fee' => 'integer',
+            'discount' => 'integer',
             'total' => 'integer',
             'answers' => 'array',
             'whatsapp_sent_at' => 'datetime',
@@ -107,6 +109,23 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    public function isDelivered(): bool
+    {
+        return ! $this->isCancelled() && ($this->status === 'completed' || $this->fulfillment_status === 'fulfilled');
+    }
+
+    /** Un avis demande une commande livrée, passée par un client sur la vitrine ; le commerçant connecté ne note pas sa boutique. */
+    public function canBeReviewed(): bool
+    {
+        return $this->isDelivered() && $this->source !== self::MANUAL
+            && (int) auth()->id() !== (int) $this->store->user_id;
     }
 
     public function paymentProofs(): HasMany

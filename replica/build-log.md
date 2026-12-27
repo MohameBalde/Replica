@@ -1,8 +1,21 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.70, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 182 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Tests : 190 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
 Parité (`replica-diff/parity.py`) : **97,4 / 100**, indispensables **22 sur 22**.
+
+## 2026-12-27 : lot 7, vendre plus : codes promo et avis de clients livrés
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| Codes promo (Réglages > Promos) | fait | remise limitée à une catégorie | « une fois par client » et le nombre d'utilisations sont revérifiés pendant l'enregistrement, boutique verrouillée |
+| Code dans le panier, ou lien `?promo=CODE` | fait | — | si le code ne vaut plus au moment de valider, le client voit d'abord le nouveau total |
+| Avis (`/{boutique}/avis`, Commandes > Avis) | fait | photos dans l'avis | la règle « total = articles + livraison » de la base bloquait les remises : visible seulement sur MariaDB |
+
+- **Codes promo** : en % ou en GNF, minimum d'achat, dernier jour, nombre maximum, une fois par client. Remise sur les articles, jamais sur la livraison. Annuler la commande rend l'utilisation. Réservés aux formules **Commerçant et Pro** (`Plans`, clé `promos`) ; si la formule se termine, les codes sont en pause, pas supprimés.
+- **Avis** : seulement après une commande **livrée**, passée par un client sur la vitrine ; jamais par le commerçant connecté, ni sur une commande saisie à la main. Signature « Aïcha B. ». Le commerçant peut répondre ou masquer un commentaire ; la note reste comptée. Toutes les formules.
+- Le message « Remercier le client » contient maintenant le lien pour donner son avis.
+- Page d'accueil (9 cartes), Conditions et Confidentialité mises à jour.
 
 ## 2026-12-27 : lot 6, être payé et livré sans mauvaise surprise
 

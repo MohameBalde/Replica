@@ -13,6 +13,7 @@
         <h2>2. Ce que nous gardons</h2>
         <p><strong>Commerçants</strong> : nom, numéro de téléphone, mot de passe (chiffré : personne ne peut le lire, pas même nous), e-mail si vous le donnez ; votre boutique (nom, numéro WhatsApp, ville, produits, photos, prix, stock, livraison, numéros Orange Money et MTN) ; l'historique de vos abonnements.</p>
         <p><strong>Clients des boutiques</strong> : nom, numéro de téléphone, adresse ou repère de livraison, note éventuelle, contenu de la commande, et, si vous payez par Orange Money ou MTN MoMo, la capture et le n° de transaction que vous envoyez. Aucun compte ni mot de passe n'est demandé aux clients.</p>
+        <p><strong>Avis</strong> : après la livraison, un client peut noter sa commande. La note, le commentaire et sa signature (prénom et initiale) sont publics. Il peut les modifier depuis la page de sa commande.</p>
         <p><strong>Statistiques</strong> : le nombre de visites et de commandes par jour et par réseau d'origine (Facebook, TikTok, WhatsApp…). Ce sont des nombres : personne n'est suivi d'un site à l'autre.</p>
         <p><strong>Journaux techniques</strong> : l'adresse IP et l'heure de chaque visite, pour la sécurité. Ils sont effacés après 14 jours.</p>
 
