@@ -131,9 +131,21 @@ Donner l'accès (une fois, dans le terminal, après la mise en ligne de cet espa
 | `sudo wanllan-status` | état du site, version en ligne, disque, mémoire, dernière sauvegarde |
 | `artisan wanllan:equipe <numéro>` | donner l'accès à l'espace Gestion (`--retirer` pour l'enlever) |
 | `artisan wanllan:abonnement <boutique> merchant 1 --montant=50000 --ref=<n° transaction>` | activer un abonnement payé sans le téléphone (l'espace Gestion fait la même chose) |
+| `artisan wanllan:ia` | ouvrir l'aide à l'écriture par IA : demande la clé, fait un essai (`--comparer` : les deux modèles, `--modele=economique` ou `complet`, `--nouvelle-cle`, `--couper`) |
 | `sudo wanllan-config` | changer les numéros Orange Money et WhatsApp du support |
 | `sudo wanllan-deploy` | regarder `main` tout de suite au lieu d'attendre 2 minutes |
 | `sudo wanllan-backup` | copie de la base tout de suite (avant une grosse opération) |
+
+## Ouvrir l'aide à l'écriture par IA (formule Pro)
+
+Tant que la clé n'est pas posée, la fonction n'apparaît nulle part sur le site.
+
+1. Sur https://platform.claude.com : créer le compte, acheter **5 $** de crédit, laisser la recharge automatique **éteinte**, fixer une limite de dépense de 5 $ par mois.
+2. Créer une clé API nommée `wanllan`. Elle ne se montre qu'une fois : ne jamais l'envoyer sur WhatsApp, ni à Claude, ni la mettre dans GitHub.
+3. Dans le terminal Lightsail : `artisan wanllan:ia`, coller la clé (elle ne s'affiche pas), Entrée. Un essai se lance sur la dernière photo de produit. Si l'essai échoue, la clé n'est pas gardée.
+4. `artisan wanllan:ia --comparer` écrit la même fiche avec les deux modèles et donne le coût de chacun ; garder le choix avec `--modele=complet` ou `--modele=economique`.
+
+La clé est dans `storage/app/private/ia.json` sur le serveur. Pour tout arrêter : `artisan wanllan:ia --couper`, puis supprimer la clé sur le site d'Anthropic.
 
 ## Première semaine : à surveiller
 

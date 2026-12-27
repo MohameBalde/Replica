@@ -52,6 +52,8 @@
             @error('photos.*')<p class="error">{{ $message }}</p>@enderror
         </fieldset>
 
+        @include('admin.products._ai')
+
         <div class="field">
             <label class="label" for="name">Nom du produit</label>
             <input class="input @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $product->name) }}" required maxlength="150" placeholder="Ex. Baskets blanches classiques">
