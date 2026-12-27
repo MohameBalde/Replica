@@ -153,6 +153,16 @@
                                 </a>
                             </li>
                         @endif
+                        @if ($t['pending_no_wa'])
+                            <li>
+                                <a href="{{ route('admin.orders.index', ['paiement' => 'relancer']) }}" class="flex min-h-tap items-center gap-3 rounded-md bg-warning-soft px-3 py-2.5 text-on-warning-soft">
+                                    <span class="w-9 shrink-0 text-center text-xl font-bold tabular-nums">{{ $t['pending_no_wa'] }}</span>
+                                    <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $t['pending_no_wa'] > 1 ? 'clients à relancer' : 'client à relancer' }}</span>
+                                        <span class="block text-sm">Commande enregistrée, mais jamais envoyée sur WhatsApp.</span></span>
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            </li>
+                        @endif
                         @if ($t['pending'])
                             <li>
                                 <a href="{{ route('admin.orders.index', ['statut' => 'pending']) }}" class="flex min-h-tap items-center gap-3 rounded-md px-3 py-2.5 {{ $t['pending_old'] ? 'bg-warning-soft text-on-warning-soft' : 'bg-accent-soft/50' }}">
@@ -161,8 +171,6 @@
                                         <span class="block text-sm">
                                             @if ($t['pending_old'])
                                                 dont {{ $t['pending_old'] }} depuis plus de 2 jours : confirmez ou annulez, {{ $t['pending_old'] > 1 ? 'elles bloquent' : 'elle bloque' }} du stock.
-                                            @elseif ($t['pending_no_wa'])
-                                                dont {{ $t['pending_no_wa'] }} où le client n'a pas ouvert WhatsApp : écrivez-lui.
                                             @else
                                                 À confirmer avec le client sur WhatsApp.
                                             @endif

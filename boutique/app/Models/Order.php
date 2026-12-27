@@ -43,6 +43,17 @@ class Order extends Model
         'manual' => 'Saisie à la main',
     ];
 
+    /** Ce que le livreur peut signaler depuis sa fiche course. */
+    public const COURIER_ISSUES = [
+        'unreachable' => 'Client injoignable',
+        'absent' => 'Client absent',
+        'address' => 'Adresse introuvable',
+        'refused' => 'Colis refusé par le client',
+    ];
+
+    /** Le lien du livreur cesse de marcher après ce délai (il montre le nom, le numéro et l'adresse du client). */
+    public const COURIER_DAYS = 7;
+
     /** Commande saisie par le commerçant (pas une source de ?src=). */
     public const MANUAL = 'manual';
 
@@ -71,6 +82,10 @@ class Order extends Model
             'answers' => 'array',
             'whatsapp_sent_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'reminded_at' => 'datetime',
+            'courier_link_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'courier_issue_at' => 'datetime',
         ];
     }
 
@@ -107,6 +122,45 @@ class Order extends Model
     public function scopeCounted(Builder $query): void
     {
         $query->whereIn('status', self::COUNTED_STATUSES)->whereIn('payment_status', self::COUNTED_PAYMENTS);
+    }
+
+    /** Commande enregistrée, mais jamais envoyée sur WhatsApp par le client, et pas encore relancée. */
+    public function scopeToRemind(Builder $query): void
+    {
+        $query->where('status', 'pending')->whereNull('whatsapp_sent_at')->whereNull('reminded_at');
+    }
+
+    /** Le client a une adresse, et la commande n'est ni annulée ni livrée : on peut la confier à un livreur. */
+    public function canBeDelivered(): bool
+    {
+        return filled($this->address) && ! $this->isCancelled() && $this->status !== 'completed' && $this->fulfillment_status !== 'fulfilled';
+    }
+
+    /** Le lien du livreur montre encore les informations du client. */
+    public function courierLinkIsValid(): bool
+    {
+        return $this->canBeDelivered() && $this->courier_link_at?->gt(now()->subDays(self::COURIER_DAYS));
+    }
+
+    /**
+     * Argent que le livreur doit encaisser : un montant, 0 si tout est payé, ou null
+     * quand seule la boutique peut le dire (avance déjà versée, paiement à vérifier…).
+     */
+    public function amountToCollect(): ?int
+    {
+        return match (true) {
+            $this->payment_status === 'paid' => 0,
+            $this->isCashOnDelivery() && $this->payment_status === 'unpaid' => $this->total,
+            default => null,
+        };
+    }
+
+    /** Position partagée par le client (lien Google Maps dans l'adresse, une réponse ou la note). */
+    public function mapUrl(): ?string
+    {
+        $text = implode(' ', [$this->address, ...array_column($this->answers ?? [], 'a'), $this->note]);
+
+        return preg_match('~https://(?:maps\.app\.goo\.gl|goo\.gl/maps|maps\.google\.com|(?:www\.)?google\.com/maps)[/?][^\s<>"\']+~i', $text, $m) ? $m[0] : null;
     }
 
     public function isCashOnDelivery(): bool

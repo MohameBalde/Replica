@@ -22,6 +22,9 @@ class PaymentMethod extends Model
         self::BANK_TRANSFER => 'Virement bancaire',
     ];
 
+    /** Chaque paiement donne un n° de transaction par SMS : on le demande au client, le commerçant vérifie avec. */
+    public const MOBILE_MONEY = [self::ORANGE_MONEY, self::MTN_MOMO];
+
     protected $fillable = ['type', 'account_number', 'account_name', 'instructions', 'is_active', 'max_order_total', 'position'];
 
     protected function casts(): array

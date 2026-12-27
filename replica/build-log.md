@@ -1,8 +1,21 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.70, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 164 tests, 1 510 vérifications, verts sur SQLite et sur MariaDB (au 28 octobre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Tests : 182 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
 Parité (`replica-diff/parity.py`) : **97,4 / 100**, indispensables **22 sur 22**.
+
+## 2026-12-27 : lot 6, être payé et livré sans mauvaise surprise
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| N° de transaction Mobile Money | fait | — | un client tape souvent son numéro de téléphone : refusé, avec un exemple de SMS inventé pour montrer où regarder |
+| Fiche course (`/course/{jeton}`) | fait | liste de livreurs enregistrés | la page montre un nom, un numéro et une adresse sans connexion : lien de 32 caractères, éteint à la livraison, à l'annulation, au changement de livreur et après 7 jours |
+| Relancer | fait | — | — |
+
+- **N° de transaction obligatoire** pour Orange Money et MTN (facultatif pour un virement), montré en gros au commerçant, ajouté au message WhatsApp et à l'alerte « Paiement à vérifier ». Le même numéro sur deux commandes de la boutique : le commerçant est averti. Il ne supprime pas la fraude, il permet de vérifier en quelques secondes.
+- **Livreur** : un bouton ouvre WhatsApp avec l'adresse, le numéro du client et le montant à encaisser. Le livreur touche « J'ai livré » ou signale un problème ; le commerçant reçoit une alerte. L'argent n'est jamais marqué « payé » par le livreur. Colis refusé : un bouton demande à ce client de payer d'abord la prochaine fois.
+- **Relancer** : filtre « À relancer » et ligne sur l'Accueil pour les commandes jamais envoyées sur WhatsApp.
+- Page Confidentialité mise à jour (livreur, n° de transaction).
 
 ## 2026-12-27 : lot 5, une vitrine qui ressemble à une vraie boutique
 

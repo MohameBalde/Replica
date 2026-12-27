@@ -20,7 +20,7 @@
         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
             @include('admin.orders._badges')
             @if ($order->status === 'pending' && ! $order->whatsapp_sent_at)
-                <span class="badge badge-warning">WhatsApp non envoyé</span>
+                <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
             @endif
             @if ($order->sourceLabel())
                 <span class="text-xs text-text-muted">{{ $order->sourceLabel() }}</span>
@@ -40,7 +40,7 @@
     <span class="hidden flex-wrap gap-1 xl:flex">
         @include('admin.orders._badges', ['part' => 'payment'])
         @if ($order->status === 'pending' && ! $order->whatsapp_sent_at)
-            <span class="badge badge-warning">WhatsApp non envoyé</span>
+            <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
         @endif
     </span>
     <span class="hidden text-sm xl:block">{{ \App\Models\Order::FULFILLMENT_STATUSES[$order->fulfillment_status] ?? '' }}</span>

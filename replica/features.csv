@@ -64,3 +64,6 @@ Jusqu'à 10 photos par produit,produits,could,no,yes,replica-entrepreneur : « a
 "Accueil du commerçant : à faire maintenant, ventes du jour / 7 / 30 jours, ce qui se vend, stock bas",commandes,should,yes,yes,"S24 Accueil | chaque nombre ouvre la liste qui affiche le même nombre ; guide « Bien démarrer » pour une boutique neuve"
 "Messages WhatsApp prêts pour le client (confirmation, paiement, livraison, merci, facture)",commandes,should,no,yes,"ajout | S13, un clic ouvre WhatsApp avec le texte adapté à l'état de la commande"
 "Logo et photo de couverture de la boutique",réglages,should,yes,yes,"vitrine, facture, page de commande, image de statut, aperçu du lien"
+"N° de transaction Mobile Money obligatoire et doublon signalé",paiement,should,no,yes,"ajout Guinée"
+"Fiche course du livreur par lien privé",livraison,should,no,yes,"ajout Guinée : montant à encaisser, « J'ai livré », problème signalé"
+"Relance des commandes non envoyées sur WhatsApp",commandes,should,partial,yes,"message prêt, une relance par commande"

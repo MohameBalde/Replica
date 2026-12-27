@@ -2,7 +2,7 @@
     @php($support = phone_display(config('wanllan.support_whatsapp')))
     <article class="legal">
         <h1>Politique de confidentialité</h1>
-        <p class="text-text-muted">Mise à jour : 16 octobre 2026</p>
+        <p class="text-text-muted">Mise à jour : 27 décembre 2026</p>
 
         <p>Wanllan permet aux commerçants de créer une boutique en ligne et de recevoir leurs commandes sur WhatsApp. Cette page dit quelles informations nous gardons, pourquoi, qui les voit, et comment les supprimer.</p>
 
@@ -12,7 +12,7 @@
 
         <h2>2. Ce que nous gardons</h2>
         <p><strong>Commerçants</strong> : nom, numéro de téléphone, mot de passe (chiffré : personne ne peut le lire, pas même nous), e-mail si vous le donnez ; votre boutique (nom, numéro WhatsApp, ville, produits, photos, prix, stock, livraison, numéros Orange Money et MTN) ; l'historique de vos abonnements.</p>
-        <p><strong>Clients des boutiques</strong> : nom, numéro de téléphone, adresse ou repère de livraison, note éventuelle, contenu de la commande, et la capture de paiement si vous en envoyez une. Aucun compte ni mot de passe n'est demandé aux clients.</p>
+        <p><strong>Clients des boutiques</strong> : nom, numéro de téléphone, adresse ou repère de livraison, note éventuelle, contenu de la commande, et, si vous payez par Orange Money ou MTN MoMo, la capture et le n° de transaction que vous envoyez. Aucun compte ni mot de passe n'est demandé aux clients.</p>
         <p><strong>Statistiques</strong> : le nombre de visites et de commandes par jour et par réseau d'origine (Facebook, TikTok, WhatsApp…). Ce sont des nombres : personne n'est suivi d'un site à l'autre.</p>
         <p><strong>Journaux techniques</strong> : l'adresse IP et l'heure de chaque visite, pour la sécurité. Ils sont effacés après 14 jours.</p>
 
@@ -28,6 +28,7 @@
         <h2>4. Qui les voit</h2>
         <ul>
             <li><strong>Le commerçant</strong> : seulement les commandes et les clients de sa boutique. Il est le seul à voir les captures de paiement.</li>
+            <li><strong>Le livreur choisi par le commerçant</strong> : nom, numéro, adresse, contenu du colis et montant à encaisser, par un lien privé. Ce lien ne montre plus rien du client après la livraison, et au plus tard après {{ \App\Models\Order::COURIER_DAYS }} jours.</li>
             <li><strong>L'équipe Wanllan</strong> : seulement pour vous aider quand vous le demandez, ou pour la sécurité.</li>
             <li><strong>Notre hébergeur, Amazon Web Services</strong> : les données sont stockées sur un serveur à Paris (France). AWS les garde pour nous et n'a pas le droit de s'en servir.</li>
             <li><strong>WhatsApp</strong> : le message de commande part de votre propre application WhatsApp, quand vous appuyez sur « Envoyer ».</li>

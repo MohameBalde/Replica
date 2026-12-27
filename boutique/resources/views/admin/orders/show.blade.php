@@ -5,10 +5,22 @@
             Reçue le {{ $order->created_at->timezone('Africa/Conakry')->format('d/m/Y à H:i') }}
             @if ($order->sourceLabel())· {{ $order->sourceLabel() }}{{ $order->campaign ? ' ('.$order->campaign.')' : '' }}@endif
         </p>
-        @unless ($order->whatsapp_sent_at)
-            <p class="mt-2 text-sm text-text-muted">Le client n'a pas encore envoyé le message WhatsApp.</p>
-        @endunless
+        @if (! $order->whatsapp_sent_at && $order->status === 'pending')
+            {{-- Commande enregistrée, jamais envoyée : une relance suffit souvent à la récupérer. --}}
+            <div class="mt-3 rounded-md bg-warning-soft p-3 text-on-warning-soft">
+                <p class="font-semibold">Le client n'a pas envoyé sa commande sur WhatsApp.</p>
+                <p class="text-sm">{{ $order->reminded_at ? 'Relancé le '.$order->reminded_at->timezone('Africa/Conakry')->format('d/m à H:i').'.' : 'Il a peut-être hésité : un message suffit souvent.' }}</p>
+                <form method="POST" action="{{ route('admin.orders.remind', $order->id) }}" target="_blank" rel="noopener" class="mt-3">
+                    @csrf
+                    <button class="btn {{ $order->reminded_at ? 'btn-secondary' : 'btn-whatsapp' }}" type="submit"><x-icon name="message" :size="18" /> {{ $order->reminded_at ? 'Relancer encore' : 'Relancer le client' }}</button>
+                </form>
+            </div>
+        @elseif (! $order->whatsapp_sent_at)
+            <p class="mt-2 text-sm text-text-muted">Le client n'a pas envoyé le message WhatsApp.</p>
+        @endif
     </section>
+
+    @include('admin.orders._courier')
 
     <section class="section">
         <h2 class="section-title">Client</h2>
@@ -54,7 +66,7 @@
     @if ($order->paymentProofs->isNotEmpty())
         <section class="section">
             <h2 class="section-title">Captures de paiement</h2>
-            <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">Une capture peut être fausse : vérifiez sur votre téléphone {{ $order->paymentLabel() }} que {{ gnf($order->total) }} sont bien arrivés.</p>
+            <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">Une capture peut être fausse : cherchez le n° de transaction dans vos SMS {{ $order->paymentLabel() }} et vérifiez que {{ gnf($order->total) }} sont bien arrivés.</p>
             <ul class="grid grid-cols-2 gap-3">
                 @foreach ($order->paymentProofs as $proof)
                     <li>
@@ -62,7 +74,15 @@
                             <img src="{{ route('admin.orders.proof', [$order->id, $proof->id]) }}" alt="Capture de paiement du {{ $proof->created_at->format('d/m H:i') }}"
                                  class="aspect-[3/4] w-full rounded-md border border-border object-cover" loading="lazy">
                         </a>
-                        <p class="mt-1 text-xs text-text-muted">{{ $proof->created_at->timezone('Africa/Conakry')->format('d/m H:i') }}@if ($proof->reference) · n° {{ $proof->reference }}@endif</p>
+                        <p class="mt-1 text-xs text-text-muted">{{ $proof->created_at->timezone('Africa/Conakry')->format('d/m H:i') }}</p>
+                        @if ($proof->reference)
+                            <p class="text-xs text-text-muted">N° de transaction</p>
+                            <p class="font-mono text-sm font-bold break-all select-all">{{ $proof->reference }}</p>
+                            @if ($reused->has($proof->reference))
+                                <p class="mt-1 rounded-md bg-danger-soft p-2 text-xs font-semibold text-on-danger-soft">Attention : même n° que la commande
+                                    @foreach ($reused[$proof->reference] as $other)<a class="underline" href="{{ route('admin.orders.show', $other->id) }}">#{{ $other->number }}</a>{{ $loop->last ? '.' : ', ' }}@endforeach</p>
+                            @endif
+                        @endif
                     </li>
                 @endforeach
             </ul>

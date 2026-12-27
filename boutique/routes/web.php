@@ -20,6 +20,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
+use App\Http\Controllers\Shop\CourierController;
 use App\Http\Controllers\Shop\InvoiceController;
 use App\Http\Controllers\Shop\StorefrontController;
 use App\Http\Controllers\Team\StoreController as TeamStoreController;
@@ -69,6 +70,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/commandes/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::get('/commandes/{order}/facture', [OrderController::class, 'print'])->whereNumber('order')->name('orders.print');
         Route::patch('/commandes/{order}/statuts', [OrderController::class, 'updateStatuses'])->whereNumber('order')->name('orders.statuses');
+        Route::post('/commandes/{order}/relancer', [OrderController::class, 'remind'])->whereNumber('order')->name('orders.remind');
+        Route::post('/commandes/{order}/livreur', [OrderController::class, 'sendToCourier'])->whereNumber('order')->name('orders.courier');
         Route::post('/commandes/{order}/annuler', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
         Route::get('/commandes/{order}/preuves/{proof}', [OrderController::class, 'proof'])->whereNumber(['order', 'proof'])->name('orders.proof');
 
@@ -136,6 +139,13 @@ Route::middleware(['auth', 'team'])->prefix('gestion')->name('team.')->group(fun
 Route::get('/c/{order}', [InvoiceController::class, 'show'])->name('invoice.show');
 Route::get('/c/{order}/whatsapp', [InvoiceController::class, 'whatsapp'])->name('invoice.whatsapp');
 Route::post('/c/{order}/preuve', [InvoiceController::class, 'storeProof'])->middleware('throttle:proof')->name('invoice.proof');
+
+// Fiche course du livreur : lien privé, sans compte, valable quelques jours.
+Route::controller(CourierController::class)->prefix('course/{token}')->where(['token' => '[A-Za-z0-9]{32}'])->name('courier.')->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('/livre', 'delivered')->middleware('throttle:courier')->name('delivered');
+    Route::post('/probleme', 'issue')->middleware('throttle:courier')->name('issue');
+});
 
 // Boutique publique : en dernier, car /{store} attrape tout le reste.
 Route::prefix('{store}')->name('shop.')->middleware('store.available')->group(function () {

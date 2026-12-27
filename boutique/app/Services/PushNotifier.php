@@ -67,6 +67,40 @@ class PushNotifier
         ]);
     }
 
+    /** Le client a envoyé la preuve de son paiement Orange Money ou MTN. */
+    public function paymentToVerify(Order $order, ?string $reference): int
+    {
+        return $this->about($order, 'Paiement à vérifier · '.gnf($order->total),
+            'Commande n° '.$order->number.($reference ? ', transaction '.$reference : '').'. Vérifiez que l\'argent est arrivé.');
+    }
+
+    /** Le livreur a touché « J'ai livré » sur sa fiche course. */
+    public function delivered(Order $order): int
+    {
+        $amount = $order->amountToCollect();
+
+        return $this->about($order, 'Commande n° '.$order->number.' livrée ✅',
+            $amount ? 'Le livreur doit vous remettre '.gnf($amount).'.' : 'Remise à '.$order->customer_name.'.');
+    }
+
+    /** Le livreur signale un problème (client injoignable, colis refusé…). */
+    public function deliveryIssue(Order $order): int
+    {
+        return $this->about($order, 'Livraison n° '.$order->number.' : '.mb_strtolower(Order::COURIER_ISSUES[$order->courier_issue]),
+            'Client : '.$order->customer_name.'. Touchez pour voir la commande.');
+    }
+
+    private function about(Order $order, string $title, string $body): int
+    {
+        $order->loadMissing('store');
+
+        return $this->send($order->store->user_id, [
+            'title' => $title, 'body' => $body,
+            'url' => route('admin.orders.show', $order->id),
+            'tag' => 'commande-'.$order->id,
+        ]);
+    }
+
     public function test(User $user): int
     {
         return $this->send($user->id, [

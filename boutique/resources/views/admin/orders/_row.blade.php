@@ -10,7 +10,7 @@
             @include('admin.orders._badges')
             {{-- Le client n'a pas cliqué « Envoyer sur WhatsApp » : le commerçant n'a peut-être pas reçu le message. --}}
             @if ($order->status === 'pending' && ! $order->whatsapp_sent_at)
-                <span class="badge badge-warning">WhatsApp non envoyé</span>
+                <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
             @endif
             @if ($order->sourceLabel())
                 <span class="text-xs text-text-muted">{{ $order->sourceLabel() }}</span>

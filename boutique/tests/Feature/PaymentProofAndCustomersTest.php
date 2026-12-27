@@ -79,6 +79,47 @@ class PaymentProofAndCustomersTest extends TestCase
         $this->get("/admin/commandes/{$order->id}/preuves/{$proof->id}")->assertRedirect(route('login'));
     }
 
+    public function test_mobile_money_needs_a_transaction_number_and_a_reused_one_is_flagged(): void
+    {
+        $first = $this->order(PaymentMethod::ORANGE_MONEY);
+        $this->get(route('invoice.show', $first))->assertSee('N° de transaction')->assertSee('Exemple de SMS Orange Money')->assertDontSee('(facultatif)');
+
+        $send = fn (Order $order, ?string $reference) => $this->from(route('invoice.show', $order))
+            ->post(route('invoice.proof', $order), ['proof' => UploadedFile::fake()->image('recu.jpg'), 'reference' => $reference]);
+        foreach ([null, '   ', '620000000', '+224 620 00 00 00', 'BONJOUR', 'A1', 'MP26 <b>1</b>'] as $bad) {
+            $send($first, $bad)->assertSessionHasErrors('reference');
+        }
+        $this->assertSame(0, PaymentProof::count());
+        $this->assertSame('unpaid', $first->fresh()->payment_status);
+
+        $send($first, ' pp261227.1405.c12345 ')->assertSessionHasNoErrors();
+        $this->assertSame('PP261227.1405.C12345', PaymentProof::firstOrFail()->reference);
+
+        // Le n° part aussi dans le message WhatsApp de la commande.
+        $message = rawurldecode($this->get(route('invoice.whatsapp', $first))->headers->get('Location'));
+        $this->assertStringContainsString('N° de transaction : *PP261227.1405.C12345*', $message);
+
+        // Le même n° pour une autre commande : accepté, mais le commerçant est averti.
+        $second = $this->order(PaymentMethod::ORANGE_MONEY, '621000002');
+        $send($second, 'PP261227.1405.C12345')->assertSessionHasNoErrors();
+        $this->actingAs($this->merchant)->get("/admin/commandes/{$second->id}")->assertSee('même n° que la commande')->assertSee('#1001');
+    }
+
+    public function test_the_same_number_in_another_store_is_not_revealed(): void
+    {
+        $order = $this->order(PaymentMethod::ORANGE_MONEY);
+        $this->post(route('invoice.proof', $order), ['proof' => UploadedFile::fake()->image('a.jpg'), 'reference' => 'PP261227.0001.A1'])->assertSessionHasNoErrors();
+
+        $other = User::factory()->create();
+        $store = new Store(['name' => 'B', 'slug' => 'b-shop', 'whatsapp_number' => '224621111111']);
+        $store->user()->associate($other)->save();
+        $foreign = $order->replicate(['number', 'public_token', 'customer_id']);
+        $foreign->forceFill(['store_id' => $store->id, 'number' => 1777, 'public_token' => 'jeton-autre-boutique'])->save();
+        $foreign->paymentProofs()->create(['path' => 'x.webp', 'reference' => 'PP261227.0001.A1']);
+
+        $this->actingAs($this->merchant)->get("/admin/commandes/{$order->id}")->assertSee('PP261227.0001.A1')->assertDontSee('même n° que')->assertDontSee('1777');
+    }
+
     public function test_no_proof_for_cash_on_delivery_and_files_must_be_images(): void
     {
         $cod = $this->order(PaymentMethod::CASH_ON_DELIVERY);
