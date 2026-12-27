@@ -39,7 +39,7 @@ Taxes sur produits et livraison,réglages,could,yes,no,peu utile pour les petits
 Export des commandes en PDF,commandes,could,yes,yes,"facture de chaque commande imprimable ou enregistrable en PDF ; liste exportée pour Excel (CSV, mêmes filtres que la liste)"
 QR code sur la commande confirmée,commandes,could,yes,yes,"sur la facture imprimable, vers la page de suivi"
 Plusieurs boutiques par compte,compte,could,yes,no,
-App marchand avec notifications push,compte,could,yes,partial,"espace commerçant installable sur l'écran d'accueil (PWA, page hors connexion) ; pas encore de notifications push"
+App marchand avec notifications push,compte,could,yes,yes,"espace commerçant installable (PWA) + alerte « nouvelle commande » sur les appareils du commerçant"
 Synchronisation catalogue WhatsApp Business,intégrations,could,yes,skip,passe par Meta avec validation du compte
 Lien de boutique partageable en image (statut WhatsApp / TikTok),guinée,could,no,yes,"ajout Guinée : image 1080 × 1920 de la boutique ou d'un produit, prix, lien et QR code"
 Rapport du jour (ventes / commandes),guinée,could,no,yes,"ajout Guinée | Accueil, période « Aujourd'hui »"
@@ -63,3 +63,4 @@ Démarrage gratuit sans plafond caché de commandes,offre,should,no,yes,"replica
 Jusqu'à 10 photos par produit,produits,could,no,yes,replica-entrepreneur : « a large number of pictures » (mince)
 "Accueil du commerçant : à faire maintenant, ventes du jour / 7 / 30 jours, ce qui se vend, stock bas",commandes,should,yes,yes,"S24 Accueil | chaque nombre ouvre la liste qui affiche le même nombre ; guide « Bien démarrer » pour une boutique neuve"
 "Messages WhatsApp prêts pour le client (confirmation, paiement, livraison, merci, facture)",commandes,should,no,yes,"ajout | S13, un clic ouvre WhatsApp avec le texte adapté à l'état de la commande"
+"Logo et photo de couverture de la boutique",réglages,should,yes,yes,"vitrine, facture, page de commande, image de statut, aperçu du lien"

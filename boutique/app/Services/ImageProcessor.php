@@ -20,6 +20,13 @@ class ImageProcessor
 
     public const QUALITY = 75;
 
+    public const LOGO = 320;
+
+    /** Couverture de la vitrine, en 5:2. */
+    public const COVER_WIDTH = 1200;
+
+    public const COVER_HEIGHT = 480;
+
     /** Aperçu des liens partagés (WhatsApp, Facebook) : 1200 × 630, format conseillé par ces apps. */
     public const PREVIEW_WIDTH = 1200;
 
@@ -42,7 +49,51 @@ class ImageProcessor
         return ['path' => $path, 'thumb_path' => $thumb];
     }
 
-    /** Une seule image réduite (preuve de paiement, logo). */
+    /** Logo entier sur un carré blanc : un logo large ou transparent n'est jamais coupé. */
+    public function storeLogo(UploadedFile $file, string $directory, string $disk = 'public'): string
+    {
+        $src = $this->load($file);
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $canvas = imagecreatetruecolor(self::LOGO, self::LOGO);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        $ratio = self::LOGO / max($w, $h);
+        $nw = max(1, (int) round($w * $ratio));
+        $nh = max(1, (int) round($h * $ratio));
+        imagecopyresampled($canvas, $src, intdiv(self::LOGO - $nw, 2), intdiv(self::LOGO - $nh, 2), 0, 0, $nw, $nh, $w, $h);
+        imagedestroy($src);
+
+        return $this->put($canvas, $directory, $disk);
+    }
+
+    /** Bandeau en haut de la vitrine : la photo recadrée au centre, en 5:2. */
+    public function storeCover(UploadedFile $file, string $directory, string $disk = 'public'): string
+    {
+        $src = $this->load($file);
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $ratio = self::COVER_WIDTH / self::COVER_HEIGHT;
+        $cw = min($w, (int) round($h * $ratio));
+        $ch = min($h, (int) round($w / $ratio));
+        $nw = min(self::COVER_WIDTH, $cw);
+        $nh = max(1, (int) round($nw / $ratio));
+        $canvas = imagecreatetruecolor($nw, $nh);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        imagecopyresampled($canvas, $src, 0, 0, intdiv($w - $cw, 2), intdiv($h - $ch, 2), $nw, $nh, $cw, $ch);
+        imagedestroy($src);
+
+        return $this->put($canvas, $directory, $disk);
+    }
+
+    private function put(\GdImage $image, string $directory, string $disk): string
+    {
+        $path = $directory.'/'.Str::ulid().'.webp';
+        Storage::disk($disk)->put($path, $this->encode($image));
+
+        return $path;
+    }
+
+    /** Une seule image réduite (preuve de paiement). */
     public function storeSingle(UploadedFile $file, string $directory, string $disk, int $max = self::LARGE): string
     {
         $image = $this->load($file);

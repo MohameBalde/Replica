@@ -22,11 +22,14 @@
                 <span class="text-lg font-extrabold text-accent">Wanllan</span>
             </a>
             @if ($menuStore)
-                <div class="border-b border-border px-5 py-4">
-                    <p class="truncate font-semibold">{{ $menuStore->name }}</p>
-                    <a href="{{ route('shop.show', $menuStore) }}" class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-accent" target="_blank" rel="noopener">
-                        Voir ma boutique <x-icon name="external" :size="14" />
-                    </a>
+                <div class="flex items-center gap-3 border-b border-border px-5 py-4">
+                    <x-store-logo :store="$menuStore" class="size-11 text-lg" />
+                    <div class="min-w-0">
+                        <p class="truncate font-semibold">{{ $menuStore->name }}</p>
+                        <a href="{{ route('shop.show', $menuStore) }}" class="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-accent" target="_blank" rel="noopener">
+                            Voir ma boutique <x-icon name="external" :size="14" />
+                        </a>
+                    </div>
                 </div>
             @endif
             <nav class="flex-1 space-y-1 overflow-y-auto p-3">

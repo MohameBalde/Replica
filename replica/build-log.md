@@ -4,6 +4,20 @@ App : `boutique/` (Laravel 12.70, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS fi
 Tests : 164 tests, 1 510 vérifications, verts sur SQLite et sur MariaDB (au 28 octobre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
 Parité (`replica-diff/parity.py`) : **97,4 / 100**, indispensables **22 sur 22**.
 
+## 2026-12-27 : lot 5, une vitrine qui ressemble à une vraie boutique
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| Logo et photo de couverture (Réglages > Boutique) | fait | recadrer à la main | un logo large ne doit jamais être coupé : il est posé entier sur un carré blanc |
+| Vitrine, facture, page de commande, menu, image de statut | fait | — | sans logo, l'initiale reste affichée |
+| Page d'accueil avec photos | fait | — | rester léger : 47 Ko pour la photo du haut sur téléphone, les autres chargées en descendant |
+
+- **Photos** : 4 scènes (commerçante, client, vendeur, livreur) créées avec une IA dans le Canva de Mohamed. Personnes fictives, aucune marque ; le pied de page le dit, et un test vérifie cette mention et le poids de chaque image (moins de 100 Ko).
+- Captures refaites avec une vraie vitrine garnie (photos, logo, couverture) ; emojis remplacés par des icônes.
+- Aperçu WhatsApp du lien de la boutique : la couverture, sinon la première photo de produit.
+- Remplacer ou retirer une image efface l'ancien fichier ; supprimer le compte efface tout.
+- 172 tests (1 583 vérifications), sur SQLite et MariaDB. **Piège** : lancer les deux séries en même temps mélange leurs fichiers d'essai ; donner un `TEST_TOKEN` différent à chacune.
+
 ## 2026-10-28 (soir) : alerte « nouvelle commande » sur les appareils du commerçant
 
 | écran | état | ce qui manque | plus dur que prévu |

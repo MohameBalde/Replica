@@ -135,6 +135,16 @@ class Store extends Model
         return array_values($this->checkout_questions ?? []);
     }
 
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
+    }
+
     public function showsBadge(): bool
     {
         return Plans::get($this->activePlan())['badge'];

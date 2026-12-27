@@ -23,6 +23,7 @@
     <main class="mx-auto my-4 max-w-[210mm] bg-bg p-6 text-sm shadow-card md:p-10 print:my-0 print:p-0 print:shadow-none">
         <header class="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
             <div class="min-w-0">
+                @if ($store->logoUrl())<x-store-logo :store="$store" class="mb-2 size-20" />@endif
                 <p class="text-xl font-bold">{{ $store->name }}</p>
                 @if ($store->city)<p class="text-text-muted">{{ $store->city }}</p>@endif
                 <p class="text-text-muted">WhatsApp : {{ phone_display($store->whatsapp_number) }}</p>
