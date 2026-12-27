@@ -1,8 +1,9 @@
-<x-layouts.shop :store="$store" wide :image="preview_url($products->first(fn ($p) => $p->firstImage)?->firstImage->path)">
+<x-layouts.shop :store="$store" wide :image="preview_url($store->cover_path) ?? preview_url($products->first(fn ($p) => $p->firstImage)?->firstImage->path)">
+    @if ($store->coverUrl())
+        <img src="{{ $store->coverUrl() }}" alt="" width="1200" height="480" fetchpriority="high" class="aspect-[5/2] w-full bg-surface object-cover lg:aspect-[4/1]">
+    @endif
     <header class="flex items-center gap-3 px-4 pt-5 pb-3 lg:gap-4 lg:px-8 lg:pt-8 lg:pb-5">
-        <div class="grid size-12 shrink-0 place-items-center rounded-pill bg-accent-soft text-xl font-bold text-accent-strong lg:size-16 lg:text-display" aria-hidden="true">
-            {{ mb_strtoupper(mb_substr($store->name, 0, 1)) }}
-        </div>
+        <x-store-logo :store="$store" @class(['size-14 text-xl lg:size-20 lg:text-display', 'shadow-card' => $store->coverUrl()]) />
         <div class="min-w-0 flex-1">
             <h1 class="truncate text-lg font-semibold lg:text-display">{{ $store->name }}</h1>
             <p class="truncate text-sm text-text-muted">{{ $store->city }}{{ $store->description ? ' · '.$store->description : '' }}</p>

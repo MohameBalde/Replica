@@ -1,6 +1,6 @@
 <x-layouts.shop :store="$store" :title="'Commande #'.$order->number">
     <header class="px-4 pt-6 pb-2">
-        <p class="text-sm font-semibold text-text-muted">{{ $store->name }}</p>
+        <p class="flex items-center gap-2 text-sm font-semibold text-text-muted"><x-store-logo :store="$store" class="size-9 text-base" /> {{ $store->name }}</p>
         <h1 class="text-xl font-bold">Commande #{{ $order->number }}</h1>
         <div class="mt-2 flex flex-wrap gap-1.5">@include('admin.orders._badges')</div>
     </header>

@@ -85,7 +85,14 @@ class SubscriptionTest extends TestCase
             ->assertSee(gnf(config('wanllan.prices.merchant')))
             ->assertSee('Rien n\'est prélevé automatiquement')
             ->assertSee('Wanllan est un service <span class="font-semibold">Hakil Group</span>.', false)
-            ->assertDontSee('Le plus choisi');
+            ->assertDontSee('Le plus choisi')
+            // Des personnes montrées, mais jamais présentées comme de vrais clients.
+            ->assertSee('ces personnes ne sont pas des clients de Wanllan');
+        preg_match_all('#/img/[a-z0-9-]+\.webp#', $this->get('/')->getContent(), $images);
+        foreach (array_unique($images[0]) as $image) {
+            $this->assertFileExists(public_path($image));
+            $this->assertLessThan(100 * 1024, filesize(public_path($image)), $image.' est trop lourde pour la 3G');
+        }
         $this->actingAs($this->merchant)->get('/')->assertRedirect(route('admin.home'));
     }
 

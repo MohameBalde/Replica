@@ -31,7 +31,7 @@ class StatusImage
     public function forStore(Store $store): string
     {
         $this->canvas();
-        $this->badge($store->name, 90);
+        $this->badge($store, 90);
         // Ligne de base suivante = ligne précédente + taille de la nouvelle police + un espace.
         $y = $this->paragraph($store->name, 'Bold', 68, 0xFFFFFF, 320, 1, center: true);
         $sub = trim(collect([$store->city, $store->description])->filter()->implode(' · '));
@@ -84,10 +84,26 @@ class StatusImage
         imagefilledrectangle($this->img, 0, 1500, self::WIDTH, self::HEIGHT, $this->rgb(self::INDIGO_DARK));
     }
 
-    /** Pastille or avec l'initiale de la boutique. */
-    private function badge(string $name, int $y): void
+    /** Logo de la boutique sur un carré blanc arrondi ; sans logo, une pastille or avec son initiale. */
+    private function badge(Store $store, int $y): void
     {
         $cx = intdiv(self::WIDTH, 2);
+        $disk = Storage::disk('public');
+        $logo = $store->logo_path && $disk->exists($store->logo_path) ? @imagecreatefromstring((string) $disk->get($store->logo_path)) : false;
+        if ($logo) {
+            [$size, $radius, $x] = [160, 24, $cx - 80];
+            $y -= 30; // carré plus haut que la pastille : il garde sa distance avec le nom
+            imagefilledrectangle($this->img, $x + $radius, $y, $x + $size - $radius, $y + $size, 0xFFFFFF);
+            imagefilledrectangle($this->img, $x, $y + $radius, $x + $size, $y + $size - $radius, 0xFFFFFF);
+            foreach ([[$x + $radius, $y + $radius], [$x + $size - $radius, $y + $radius], [$x + $radius, $y + $size - $radius], [$x + $size - $radius, $y + $size - $radius]] as [$px, $py]) {
+                imagefilledellipse($this->img, $px, $py, 2 * $radius, 2 * $radius, 0xFFFFFF);
+            }
+            imagecopyresampled($this->img, $logo, $x + 12, $y + 12, 0, 0, $size - 24, $size - 24, imagesx($logo), imagesy($logo));
+            imagedestroy($logo);
+
+            return;
+        }
+        $name = $store->name;
         imagefilledellipse($this->img, $cx, $y + 70, 140, 140, $this->rgb(self::GOLD));
         $this->text(mb_strtoupper(mb_substr(self::drawable($name) ?: 'W', 0, 1)), 'Bold', 72, $this->rgb(self::INDIGO), $y + 70 + 26, center: true);
     }

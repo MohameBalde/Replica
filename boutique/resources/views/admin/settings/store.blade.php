@@ -1,7 +1,7 @@
 <x-layouts.admin title="Réglages">
     @include('admin.settings._tabs')
 
-    <form method="POST" action="{{ route('admin.settings.store.update') }}" class="p-4" novalidate>
+    <form method="POST" action="{{ route('admin.settings.store.update') }}" enctype="multipart/form-data" class="p-4" novalidate>
         @csrf @method('PUT')
 
         <label class="card mb-4 flex items-center gap-3 p-4">
@@ -17,6 +17,45 @@
             <input class="input @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $store->name) }}" required maxlength="120">
             @error('name')<p class="error">{{ $message }}</p>@enderror
         </div>
+
+        <fieldset class="mb-4">
+            <legend class="label">Logo et photo de couverture <span class="font-normal text-text-muted">(facultatif)</span></legend>
+            <p class="help mt-0 mb-3">Votre vitrine a l'air d'une vraie boutique, et vos clients vous reconnaissent.</p>
+            <div class="card divide-y divide-border">
+                @foreach ([
+                    ['logo', 'Logo', $store->logoUrl(), 'size-20 rounded-lg object-contain bg-white', 'Aussi sur vos factures et votre image de statut.'],
+                    ['cover', 'Photo de couverture', $store->coverUrl(), 'aspect-[5/2] w-full rounded-lg object-cover', 'Votre boutique, vos produits… En largeur, c\'est mieux.'],
+                ] as [$field, $label, $url, $shape, $help])
+                    <div class="p-4">
+                        <p class="font-semibold">{{ $label }}</p>
+                        <p class="text-sm text-text-muted" id="{{ $field }}-help">{{ $help }}</p>
+                        <img id="{{ $field }}-preview" src="{{ $url }}" alt="{{ $label }} de la boutique" class="mt-3 border border-border {{ $shape }} {{ $url ? '' : 'hidden' }}">
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <label class="btn btn-secondary w-auto cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
+                                {{ $url ? 'Changer' : 'Choisir une photo' }}
+                                <input type="file" name="{{ $field }}" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="{{ $label }}" aria-describedby="{{ $field }}-help" data-preview="{{ $field }}-preview">
+                            </label>
+                            @if ($url)
+                                <label class="inline-flex min-h-tap items-center gap-2 text-sm"><input type="checkbox" name="remove_{{ $field }}" value="1" class="size-5 accent-accent"> Retirer</label>
+                            @endif
+                        </div>
+                        @error($field)<p class="error">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+            </div>
+            <p class="help">JPG ou PNG, 8 Mo maximum. Touchez « Enregistrer » en bas pour garder vos changements.</p>
+        </fieldset>
+        <script>
+            // Montre tout de suite la photo choisie, avant l'enregistrement.
+            document.querySelectorAll('input[data-preview]').forEach((input) => input.addEventListener('change', () => {
+                const img = document.getElementById(input.dataset.preview);
+                if (!input.files[0]) return;
+                img.src = URL.createObjectURL(input.files[0]);
+                img.classList.remove('hidden');
+                const remove = input.form.elements['remove_' + input.name];
+                if (remove) remove.checked = false;
+            }));
+        </script>
 
         <div class="field">
             <label class="label" for="description">Ce que vous vendez <span class="font-normal text-text-muted">(facultatif)</span></label>
