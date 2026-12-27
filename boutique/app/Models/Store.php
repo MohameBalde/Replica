@@ -78,6 +78,24 @@ class Store extends Model
         return $this->hasMany(PaymentMethod::class)->orderBy('position');
     }
 
+    public function promoCodes(): HasMany
+    {
+        return $this->hasMany(PromoCode::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Toutes les notes comptent, même quand le commentaire est masqué. @return array{count: int, average: float} */
+    public function ratingSummary(): array
+    {
+        $row = $this->reviews()->toBase()->selectRaw('COUNT(*) AS n, AVG(rating) AS average')->first();
+
+        return ['count' => (int) $row->n, 'average' => round((float) $row->average, 1)];
+    }
+
     public function subscriptionPayments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class)->latest();
@@ -96,6 +114,12 @@ class Store extends Model
     public function maxProducts(): ?int
     {
         return Plans::get($this->activePlan())['max_products'];
+    }
+
+    /** Codes promo : formules Commerçant et Pro. Une formule terminée met les codes en pause, sans les supprimer. */
+    public function canUsePromos(): bool
+    {
+        return Plans::get($this->activePlan())['promos'];
     }
 
     public function canAddProduct(): bool

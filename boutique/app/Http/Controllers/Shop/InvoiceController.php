@@ -20,7 +20,7 @@ class InvoiceController extends Controller
     /** S05 + S07 : facture, instructions de paiement, preuve, bouton WhatsApp. */
     public function show(Order $order): View
     {
-        $order->load('items', 'store', 'paymentMethod')->loadCount('paymentProofs');
+        $order->load('items', 'store', 'paymentMethod', 'review')->loadCount('paymentProofs');
 
         return view('shop.invoice', [
             'order' => $order,

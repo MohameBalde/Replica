@@ -75,6 +75,7 @@
 
         <dl class="mt-4 ml-auto max-w-xs break-inside-avoid space-y-1 border-t border-border pt-3">
             <div class="flex justify-between gap-4"><dt>Articles</dt><dd class="whitespace-nowrap tabular-nums">{{ gnf($order->subtotal) }}</dd></div>
+            @if ($order->discount)<div class="flex justify-between gap-4"><dt>Remise {{ $order->promo_code }}</dt><dd class="whitespace-nowrap tabular-nums">−{{ gnf($order->discount) }}</dd></div>@endif
             <div class="flex justify-between gap-4"><dt>{{ $order->delivery_method_name }}</dt><dd class="whitespace-nowrap tabular-nums">{{ $order->delivery_fee ? gnf($order->delivery_fee) : 'Gratuit' }}</dd></div>
             <div class="flex justify-between gap-4 border-t border-border pt-2 text-lg font-bold"><dt>Total</dt><dd class="whitespace-nowrap tabular-nums">{{ gnf($order->total) }}</dd></div>
         </dl>

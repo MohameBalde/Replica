@@ -64,6 +64,9 @@ class WhatsAppMessage
         }
 
         $lines[] = '';
+        if ($order->discount > 0) {
+            $lines[] = 'Remise '.$order->promo_code.' : −'.gnf($order->discount);
+        }
         if ($order->delivery_fee > 0) {
             $lines[] = 'Livraison : '.gnf($order->delivery_fee);
         }
@@ -189,7 +192,7 @@ class WhatsAppMessage
                     .($cashLeft ? "\n".'Prévoyez '.$due.'.' : '')];
         }
         if ($delivered) {
-            $messages['thanks'] = ['Remercier le client', $hello."\n".'Merci pour votre achat 🙏 Vos amis peuvent commander ici : '.route('shop.show', $order->store)];
+            $messages['thanks'] = ['Remercier le client', $hello."\n".'Merci pour votre achat 🙏'.($order->source !== Order::MANUAL ? ' Donnez votre avis en 10 secondes : '.route('invoice.show', $order).'#avis'."\n" : ' ').'Vos amis peuvent commander ici : '.route('shop.show', $order->store)];
         }
         $messages['invoice'] = ['Envoyer la facture', $hello."\n".$ref.' : voici votre facture.'."\n".route('invoice.show', $order)];
 

@@ -31,6 +31,7 @@
             </a>
         @endforeach
         <a href="{{ route('admin.customers.index') }}" class="badge badge-neutral ml-auto min-h-8 shrink-0 gap-1 px-3 text-sm"><x-icon name="users" :size="14" /> Clients</a>
+        <a href="{{ route('admin.reviews.index') }}" class="badge badge-neutral min-h-8 shrink-0 gap-1 px-3 text-sm"><span class="text-star" aria-hidden="true">★</span> Avis</a>
     </div>
 
     @if ($toVerify && $payment !== 'confirming')

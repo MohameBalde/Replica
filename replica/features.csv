@@ -67,3 +67,5 @@ Jusqu'à 10 photos par produit,produits,could,no,yes,replica-entrepreneur : « a
 "N° de transaction Mobile Money obligatoire et doublon signalé",paiement,should,no,yes,"ajout Guinée"
 "Fiche course du livreur par lien privé",livraison,should,no,yes,"ajout Guinée : montant à encaisser, « J'ai livré », problème signalé"
 "Relance des commandes non envoyées sur WhatsApp",commandes,should,partial,yes,"message prêt, une relance par commande"
+"Codes promo (%, montant, minimum, date, usages, une fois par client)",vente,should,yes,yes,"formules Commerçant et Pro, lien ?promo=CODE"
+"Avis clients avec note, réponse et commentaire masquable",confiance,should,yes,yes,"seulement après une commande livrée"

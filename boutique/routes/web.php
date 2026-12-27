@@ -11,7 +11,9 @@ use App\Http\Controllers\Admin\DeliverySettingsController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ShareController;
+use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\StoreSetupController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\CourierController;
 use App\Http\Controllers\Shop\InvoiceController;
+use App\Http\Controllers\Shop\ReviewController;
 use App\Http\Controllers\Shop\StorefrontController;
 use App\Http\Controllers\Team\StoreController as TeamStoreController;
 use Illuminate\Support\Facades\Route;
@@ -80,6 +83,11 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/clients/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->name('customers.show');
         Route::post('/clients/{customer}/paiement-livraison', [CustomerController::class, 'toggleCashOnDelivery'])->whereNumber('customer')->name('customers.cod');
 
+        // Avis des clients
+        Route::get('/avis', [AdminReviewController::class, 'index'])->name('reviews.index');
+        Route::put('/avis/{review}/reponse', [AdminReviewController::class, 'reply'])->whereNumber('review')->name('reviews.reply');
+        Route::post('/avis/{review}/commentaire', [AdminReviewController::class, 'toggleComment'])->whereNumber('review')->name('reviews.comment');
+
         // S14, S15 : produits
         Route::get('/produits', [ProductController::class, 'index'])->name('products.index');
         Route::get('/produits/creer', [ProductController::class, 'create'])->name('products.create');
@@ -98,6 +106,12 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/livraison', [DeliverySettingsController::class, 'index'])->name('delivery.index');
         Route::post('/livraison', [DeliverySettingsController::class, 'store'])->name('delivery.store');
         Route::put('/livraison/{method}', [DeliverySettingsController::class, 'update'])->whereNumber('method')->name('delivery.update');
+
+        // Codes promo (formules Commerçant et Pro)
+        Route::get('/promos', [PromoCodeController::class, 'index'])->name('promos.index');
+        Route::post('/promos', [PromoCodeController::class, 'store'])->name('promos.store');
+        Route::post('/promos/{promo}/activer', [PromoCodeController::class, 'toggle'])->whereNumber('promo')->name('promos.toggle');
+        Route::delete('/promos/{promo}', [PromoCodeController::class, 'destroy'])->whereNumber('promo')->name('promos.destroy');
 
         // S23 : mon abonnement (prépayé, sans prélèvement)
         Route::get('/abonnement', [SubscriptionController::class, 'show'])->name('subscription');
@@ -140,6 +154,8 @@ Route::get('/c/{order}', [InvoiceController::class, 'show'])->name('invoice.show
 Route::get('/c/{order}/whatsapp', [InvoiceController::class, 'whatsapp'])->name('invoice.whatsapp');
 Route::post('/c/{order}/preuve', [InvoiceController::class, 'storeProof'])->middleware('throttle:proof')->name('invoice.proof');
 
+Route::post('/c/{order}/avis', [ReviewController::class, 'store'])->middleware('throttle:review')->name('invoice.review');
+
 // Fiche course du livreur : lien privé, sans compte, valable quelques jours.
 Route::controller(CourierController::class)->prefix('course/{token}')->where(['token' => '[A-Za-z0-9]{32}'])->name('courier.')->group(function () {
     Route::get('/', 'show')->name('show');
@@ -154,6 +170,8 @@ Route::prefix('{store}')->name('shop.')->middleware('store.available')->group(fu
     Route::get('/panier', [CartController::class, 'show'])->name('cart');
     Route::post('/panier', [CartController::class, 'add'])->middleware('throttle:cart')->name('cart.add');
     Route::patch('/panier', [CartController::class, 'update'])->name('cart.update');
+    Route::post('/promo', [CartController::class, 'promo'])->middleware('throttle:promo')->name('promo');
+    Route::get('/avis', [ReviewController::class, 'index'])->name('reviews');
     Route::get('/commande', [CheckoutController::class, 'show'])->name('checkout');
     Route::post('/commande', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
 });

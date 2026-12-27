@@ -22,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('checkout', fn (Request $r) => Limit::perMinute(10)->by('checkout|'.$r->ip()));
         // Le limiteur passe avant la liaison des modèles : on s'appuie sur le chemin (/c/{jeton}/preuve).
         RateLimiter::for('proof', fn (Request $r) => Limit::perHour(10)->by('proof|'.$r->ip().'|'.$r->path()));
+        RateLimiter::for('promo', fn (Request $r) => Limit::perMinute(10)->by('promo|'.$r->ip()));
+        RateLimiter::for('review', fn (Request $r) => Limit::perMinute(6)->by('review|'.$r->ip()));
         RateLimiter::for('courier', fn (Request $r) => Limit::perMinute(10)->by('courier|'.$r->ip()));
         RateLimiter::for('auth', fn (Request $r) => Limit::perMinute(10)->by('auth|'.$r->ip()));
         RateLimiter::for('push', fn (Request $r) => Limit::perMinute(10)->by('push|'.$r->user()?->id));

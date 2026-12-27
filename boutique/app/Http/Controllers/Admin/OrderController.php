@@ -94,7 +94,7 @@ class OrderController extends Controller
     public const EXPORT_COLUMNS = [
         'N°', 'Date', 'Client', 'Téléphone', 'Commande', 'Paiement', 'Moyen de paiement', 'Livraison',
         'Mode de livraison', 'Adresse', 'Articles', 'Sous-total (GNF)', 'Frais de livraison (GNF)', 'Total (GNF)',
-        'Source', 'Réponses du client', 'Note du client', 'Note interne',
+        'Source', 'Réponses du client', 'Note du client', 'Note interne', 'Remise (GNF)', 'Code promo',
     ];
 
     private function exportRow(Order $order): array
@@ -122,6 +122,8 @@ class OrderController extends Controller
             $answers,
             $order->note,
             $order->internal_note,
+            $order->discount,
+            $order->promo_code,
         ];
     }
 
@@ -165,7 +167,7 @@ class OrderController extends Controller
     public function show(Request $request, int $order): View
     {
         $model = $this->find($request, $order);
-        $model->load('items', 'paymentProofs', 'customer');
+        $model->load('items', 'paymentProofs', 'customer', 'review');
 
         $customerMessage = 'Bonjour '.$model->customer_name.', ici '.$this->currentStore($request)->name.'. '
             .'Merci pour votre commande #'.$model->number.' ('.gnf($model->total).').';

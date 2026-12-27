@@ -10,6 +10,7 @@
 </ul>
 <div class="mt-3 space-y-1 border-t border-border pt-3 text-sm">
     <div class="flex justify-between"><span>Articles</span><span class="whitespace-nowrap">{{ gnf($order->subtotal) }}</span></div>
+    @if ($order->discount)<div class="flex justify-between text-on-success-soft"><span>Remise {{ $order->promo_code }}</span><span class="whitespace-nowrap">−{{ gnf($order->discount) }}</span></div>@endif
     <div class="flex justify-between"><span>{{ $order->delivery_method_name }}</span><span class="whitespace-nowrap">{{ $order->delivery_fee ? gnf($order->delivery_fee) : 'Gratuit' }}</span></div>
     <div class="flex justify-between border-t border-border pt-2 text-lg font-bold"><span>Total</span><span class="whitespace-nowrap">{{ gnf($order->total) }}</span></div>
     <div class="flex justify-between pt-1 text-text-muted"><span>Paiement</span><span>{{ $order->paymentLabel() }}</span></div>

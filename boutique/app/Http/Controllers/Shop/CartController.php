@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\PromoCode;
 use App\Models\Store;
 use App\Models\Variant;
 use App\Services\Cart;
+use App\Services\Promo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -19,14 +21,37 @@ class CartController extends Controller
     {
         $cart = new Cart($store);
         $lines = $cart->lines();
+        $subtotal = (int) $lines->sum('line_total');
 
         return view('shop.cart', [
             'store' => $store,
             'lines' => $lines,
-            'subtotal' => (int) $lines->sum('line_total'),
+            'subtotal' => $subtotal,
+            'promo' => Promo::forCart($store, $subtotal),
             // Stock par variante : un maillot L sur deux lignes (deux noms floqués) compte deux fois.
             'inCart' => $lines->groupBy(fn ($l) => $l['variant']->id)->map(fn ($g) => (int) $g->sum('quantity')),
         ]);
+    }
+
+    /** Code promo tapé dans le panier ; vide = retirer le code. */
+    public function promo(Request $request, Store $store): RedirectResponse
+    {
+        $back = redirect()->to(route('shop.cart', $store).'#promo');
+        $typed = PromoCode::normalize(is_string($request->input('promo')) ? $request->input('promo') : '');
+        if ($typed === '') {
+            Promo::forget($store);
+
+            return $back;
+        }
+
+        $code = Promo::find($store, $typed);
+        $refusal = $code ? $code->refusal((new Cart($store))->subtotal()) : 'Ce code n\'existe pas dans cette boutique.';
+        if ($refusal) {
+            return $back->withErrors(['promo' => $refusal])->withInput();
+        }
+        Promo::remember($store, $code);
+
+        return $back;
     }
 
     public function add(Request $request, Store $store): RedirectResponse
