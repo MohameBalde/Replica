@@ -256,7 +256,7 @@ class DashboardTest extends TestCase
     public function test_pending_orders_hint_whatsapp_then_age(): void
     {
         $this->order($this->addProduct('Baskets'));
-        $this->home()->assertSee('n\'a pas ouvert WhatsApp', false)->assertSee('WhatsApp non envoyé');
+        $this->home()->assertSee('client à relancer')->assertSee('paiement=relancer', false)->assertSee('WhatsApp non envoyé');
 
         $this->travel(3)->days();
         $this->home()->assertSee('depuis plus de 2 jours');

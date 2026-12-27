@@ -17,6 +17,7 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -24,7 +25,7 @@ class OrderController extends Controller
 {
     public const TABS = ['all' => 'Toutes', 'pending' => 'En attente', 'confirmed' => 'Confirmées', 'completed' => 'Terminées', 'cancelled' => 'Annulées'];
 
-    public const PAYMENT_FILTERS = ['confirming' => 'À vérifier', 'unpaid' => 'Non payées', 'cod' => 'À la livraison', 'paid' => 'Payées'];
+    public const PAYMENT_FILTERS = ['confirming' => 'À vérifier', 'unpaid' => 'Non payées', 'cod' => 'À la livraison', 'paid' => 'Payées', 'relancer' => 'À relancer'];
 
     /** Actions en masse : [champ, valeur, groupe du menu, libellé du menu, message (une / plusieurs)]. Annuler remet le stock. */
     public const BULK_ACTIONS = [
@@ -157,7 +158,8 @@ class OrderController extends Controller
             ->when($tab !== 'all', fn ($q) => $q->where('status', $tab))
             ->when($tab === 'all' && in_array($payment, ['confirming', 'unpaid', 'cod'], true), fn ($q) => $q->where('status', '!=', 'cancelled'))
             ->when($payment === 'cod', fn ($q) => $q->where('payment_method_type', 'cash_on_delivery')->where('payment_status', 'unpaid'))
-            ->when($payment && $payment !== 'cod', fn ($q) => $q->where('payment_status', $payment));
+            ->when($payment === 'relancer', fn ($q) => $q->toRemind())
+            ->when($payment && ! in_array($payment, ['cod', 'relancer'], true), fn ($q) => $q->where('payment_status', $payment));
     }
 
     public function show(Request $request, int $order): View
@@ -168,8 +170,17 @@ class OrderController extends Controller
         $customerMessage = 'Bonjour '.$model->customer_name.', ici '.$this->currentStore($request)->name.'. '
             .'Merci pour votre commande #'.$model->number.' ('.gnf($model->total).').';
 
+        // Un même n° de transaction sur deux commandes : une seule des deux est payée.
+        $references = $model->paymentProofs->pluck('reference')->filter()->unique();
+        $reused = $references->isEmpty() ? collect() : PaymentProof::query()
+            ->whereIn('reference', $references)->where('order_id', '!=', $model->id)
+            ->whereHas('order', fn ($q) => $q->where('store_id', $model->store_id))
+            ->with('order:id,number')->get()->groupBy('reference')
+            ->map(fn ($proofs) => $proofs->pluck('order')->unique('id'));
+
         return view('admin.orders.show', [
             'order' => $model,
+            'reused' => $reused,
             'writeToCustomerUrl' => WhatsAppMessage::url($model->customer_phone, $customerMessage),
             'messages' => collect(WhatsAppMessage::toCustomer($model))
                 ->map(fn ($m) => ['label' => $m[0], 'text' => $m[1], 'url' => WhatsAppMessage::url($model->customer_phone, $m[1])]),
@@ -206,9 +217,45 @@ class OrderController extends Controller
             return back()->withErrors(['status' => 'Cette commande est annulée.']);
         }
 
+        if ($data['fulfillment_status'] !== 'fulfilled') {
+            $model->delivered_at = null; // livraison annulée par le commerçant : la commande peut repartir
+        }
         $model->update($data);
 
         return back()->with('status', 'Commande #'.$model->number.' mise à jour.');
+    }
+
+    /** Relance le client qui n'a jamais envoyé sa commande, puis ouvre WhatsApp avec le message prêt. */
+    public function remind(Request $request, int $order): RedirectResponse
+    {
+        $model = $this->find($request, $order);
+        if ($model->status !== 'pending' || $model->whatsapp_sent_at) {
+            return back()->withErrors(['order' => 'Cette commande n\'a plus besoin d\'être relancée.']);
+        }
+        $model->forceFill(['reminded_at' => now()])->save();
+
+        return redirect()->away(WhatsAppMessage::url($model->customer_phone, WhatsAppMessage::reminder($model)));
+    }
+
+    /**
+     * Prépare la fiche course et ouvre WhatsApp : le commerçant choisit son livreur.
+     * « Nouveau lien » (changement de livreur) : l'ancien lien ne marche plus.
+     */
+    public function sendToCourier(Request $request, int $order): RedirectResponse
+    {
+        $model = $this->find($request, $order);
+        if (! $model->canBeDelivered()) {
+            return back()->withErrors(['order' => 'Cette commande n\'est pas à livrer.']);
+        }
+
+        $model->forceFill([
+            'courier_token' => $model->courier_token && ! $request->boolean('new') ? $model->courier_token : Str::random(32),
+            'courier_link_at' => now(),
+            'courier_issue' => null, 'courier_issue_at' => null,
+            'fulfillment_status' => 'out_for_delivery',
+        ])->save();
+
+        return redirect()->away(WhatsAppMessage::share(WhatsAppMessage::forCourier($model)));
     }
 
     public function cancel(Request $request, int $order, OrderPlacer $placer): RedirectResponse

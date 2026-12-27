@@ -80,6 +80,9 @@ class WhatsAppMessage
         $lines[] = $order->isCashOnDelivery()
             ? 'Paiement : à la livraison ('.gnf($order->total).' à préparer)'
             : 'Paiement : '.$order->paymentLabel();
+        if ($reference = $order->paymentProofs()->whereNotNull('reference')->value('reference')) {
+            $lines[] = 'N° de transaction : *'.$reference.'*';
+        }
         $lines[] = '';
         $lines[] = 'Détail : '.route('invoice.show', $order);
 
@@ -191,6 +194,56 @@ class WhatsAppMessage
         $messages['invoice'] = ['Envoyer la facture', $hello."\n".$ref.' : voici votre facture.'."\n".route('invoice.show', $order)];
 
         return $messages;
+    }
+
+    /** Relance d'une commande enregistrée que le client n'a jamais envoyée sur WhatsApp. */
+    public static function reminder(Order $order): string
+    {
+        $order->loadMissing('store', 'items');
+        $first = $order->items->first();
+        $more = $order->items->count() - 1;
+
+        return 'Bonjour '.Str::squish($order->customer_name).', ici '.$order->store->name.' 👋'
+            ."\n".'Vous avez choisi '.($first ? Str::limit($first->label(), 100, '…') : 'des articles').($more > 0 ? ' et '.$more.' autre'.($more > 1 ? 's' : '').' article'.($more > 1 ? 's' : '') : '')
+            .' ('.gnf($order->total).') sur notre boutique, mais la commande #'.$order->number.' n\'est pas encore confirmée.'
+            ."\n".'Vous la voulez toujours ? Répondez OUI et nous la préparons.'
+            ."\n".'Détail : '.route('invoice.show', $order);
+    }
+
+    /** Fiche course envoyée au livreur : tout pour livrer, même sans ouvrir le lien. */
+    public static function forCourier(Order $order): string
+    {
+        $order->loadMissing('store');
+        foreach ([200, 100, 50, 0] as $max) { // 0 : les réponses restent seulement sur la fiche
+            $text = self::courierText($order, $max);
+            if (strlen(rawurlencode($text)) <= self::MAX_ENCODED) {
+                break;
+            }
+        }
+
+        return $text;
+    }
+
+    private static function courierText(Order $order, int $max): string
+    {
+        $amount = $order->amountToCollect();
+
+        $lines = ['🛵 *Course #'.$order->number.'* · '.$order->store->name, '',
+            'Client : '.Str::squish($order->customer_name).', '.phone_display($order->customer_phone),
+            'Adresse : '.Str::limit(Str::squish((string) $order->address), max($max, 80), '…')];
+        foreach ($max ? ($order->answers ?? []) : [] as $qa) {
+            $lines[] = Str::limit($qa['q'], 40, '…').' : '.Str::limit($qa['a'], $max, '…');
+        }
+        $lines[] = match (true) {
+            $amount === null => 'Argent : demandez à la boutique avant de livrer.',
+            $amount === 0 => 'Argent : déjà payé, rien à encaisser.',
+            default => '*À encaisser : '.gnf($amount).'*',
+        };
+        $lines[] = '';
+        $lines[] = 'Ouvrez la fiche, puis touchez « J\'ai livré » :';
+        $lines[] = route('courier.show', $order->courier_token);
+
+        return implode("\n", $lines);
     }
 
     /** Lien WhatsApp sans destinataire : le commerçant choisit le contact, le groupe ou son statut. */

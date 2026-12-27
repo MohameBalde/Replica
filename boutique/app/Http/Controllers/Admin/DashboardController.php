@@ -64,7 +64,7 @@ class DashboardController extends Controller
             'sales' => $sales,
             'topProducts' => $sales['orders'] > 0 ? $this->topProducts($store, $from) : collect(),
             'recentOrders' => $store->orders()->orderByDesc('id')->limit(3)->get([
-                'id', 'number', 'customer_name', 'total', 'status', 'payment_status', 'payment_method_type', 'source', 'whatsapp_sent_at', 'created_at',
+                'id', 'number', 'customer_name', 'total', 'status', 'payment_status', 'payment_method_type', 'source', 'whatsapp_sent_at', 'reminded_at', 'created_at',
             ]),
         ]);
     }
@@ -87,7 +87,7 @@ class DashboardController extends Controller
         $rows = $store->orders()->toBase()
             ->selectRaw('status, payment_status, payment_method_type, COUNT(*) AS n, SUM(total) AS amount, '
                 .'SUM(CASE WHEN created_at < ? THEN 1 ELSE 0 END) AS old, '
-                .'SUM(CASE WHEN whatsapp_sent_at IS NULL THEN 1 ELSE 0 END) AS no_wa',
+                .'SUM(CASE WHEN whatsapp_sent_at IS NULL AND reminded_at IS NULL THEN 1 ELSE 0 END) AS no_wa',
                 [now()->subHours(self::PENDING_OLD_HOURS)->utc()->toDateTimeString()])
             ->groupBy('status', 'payment_status', 'payment_method_type')
             ->get();

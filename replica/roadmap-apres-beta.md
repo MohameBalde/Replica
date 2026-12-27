@@ -4,6 +4,8 @@ Source : le « Plan d'amélioration » de Mohamed (22 octobre), comparé à ce q
 Règle : rien de nouveau avant la bêta du 26 octobre (code gelé, seulement des corrections).
 Rythme : environ 1 h par jour en semaine et 3 h le week-end. Décembre reste réservé au projet de fin de cycle.
 
+> Mise à jour du 27 décembre 2026 : les chantiers 0, 1, 2 et 4 sont faits (alerte le 28 octobre, le reste le 27 décembre).
+
 ## Verdict par chantier
 
 | Chantier du plan | Ce qui existe déjà | Décision |

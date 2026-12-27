@@ -41,9 +41,17 @@
                     <label class="label" for="proof">{{ $order->payment_proofs_count ? 'Envoyer une autre capture' : 'Capture de votre paiement' }}</label>
                     <input class="block w-full text-sm file:mr-3 file:min-h-tap file:rounded-md file:border file:border-border-input file:bg-bg file:px-3 file:font-semibold"
                            type="file" id="proof" name="proof" accept="image/*" required>
-                    <label class="label mt-3" for="reference">N° de transaction <span class="font-normal text-text-muted">(facultatif)</span></label>
-                    <input class="input" id="reference" name="reference" maxlength="60" placeholder="Ex. MP2610.1234.A56789">
                     @error('proof')<p class="error">{{ $message }}</p>@enderror
+                    @php $mobileMoney = in_array($order->payment_method_type, \App\Models\PaymentMethod::MOBILE_MONEY, true); @endphp
+                    <label class="label mt-3" for="reference">{{ $mobileMoney ? 'N° de transaction' : 'Référence du virement' }} @unless ($mobileMoney)<span class="font-normal text-text-muted">(facultatif)</span>@endunless</label>
+                    @if ($mobileMoney)
+                        {{-- Exemple inventé, sans données réelles : il montre où trouver le numéro. --}}
+                        <p class="mb-2 rounded-md border border-border bg-bg p-3 text-sm text-text-muted"><span class="block text-xs font-semibold">Exemple de SMS {{ $order->paymentLabel() }}</span>
+                            Transfert de {{ gnf($order->total) }} réussi. ID de la transaction : <mark class="rounded-sm bg-warning-soft px-1 font-mono font-bold break-all text-on-warning-soft">PP261227.1405.C12345</mark></p>
+                    @endif
+                    <input class="input @error('reference') is-invalid @enderror" id="reference" name="reference" maxlength="60" value="{{ old('reference') }}" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           placeholder="{{ $mobileMoney ? 'Recopiez le n° du SMS' : '' }}" @required($mobileMoney)>
+                    @error('reference')<p class="error">{{ $message }}</p>@enderror
                     <button class="btn btn-secondary mt-3" type="submit">Envoyer la capture</button>
                 </form>
             @endif
