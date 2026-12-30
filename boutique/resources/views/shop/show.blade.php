@@ -69,6 +69,7 @@
                         <div class="p-2.5">
                             <p class="line-clamp-2 text-sm lg:text-base">{{ $product->name }}</p>
                             <p class="price mt-1">{{ $product->variants->min('price') !== $product->variants->max('price') ? 'Dès ' : '' }}{{ gnf($product->fromPrice()) }}</p>
+                            @if ($tier = $product->bulkList()[0] ?? null)<p class="text-xs text-text-muted">{{ gnf($tier['price']) }} dès {{ $tier['min'] }}</p>@endif
                             @if ($soldOut)
                                 <span class="badge badge-neutral mt-1.5">Épuisé</span>
                             @elseif ($stock !== null && $stock <= \App\Models\Product::LOW_STOCK)

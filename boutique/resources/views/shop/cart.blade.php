@@ -22,7 +22,10 @@
                         @if ($line['addons'])
                             <p class="text-sm break-words">+ {{ \App\Models\OrderItem::describeOptions($line['addons']) }}</p>
                         @endif
-                        <p class="text-sm text-text-muted">{{ gnf($line['unit_price']) }} l'unité</p>
+                        <p class="text-sm text-text-muted">{{ gnf($line['unit_price']) }} l'unité @if ($line['bulk'])<span class="badge badge-success">Prix de gros</span>@endif</p>
+                        @if ($line['next_bulk'] && $lines->last(fn ($l) => $l['variant']->product_id === $variant->product_id)['key'] === $line['key'])
+                            <p class="text-sm text-accent">Encore {{ $line['next_bulk']['min'] - $line['product_quantity'] }} pour payer {{ gnf($line['next_bulk']['price']) }} la pièce.</p>
+                        @endif
                         @unless ($variant->isAvailable($inCart[$variant->id]))
                             <p class="error mt-1">{{ $variant->stock > 0 ? 'Plus que '.$variant->stock.' en stock.' : 'Épuisé : retirez-le du panier.' }}</p>
                         @endunless

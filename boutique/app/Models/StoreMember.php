@@ -25,6 +25,7 @@ class StoreMember extends Model
     /** En plus, si le patron l'autorise : produits, prix et catégories. */
     public const PRODUCT_ROUTES = [
         'products.create', 'products.store', 'products.edit', 'products.update', 'products.ai',
+        'products.import', 'products.import.read', 'products.import.preview', 'products.import.apply', 'products.template', 'products.export',
         'categories.index', 'categories.store', 'categories.update', 'categories.move', 'categories.destroy',
     ];
 

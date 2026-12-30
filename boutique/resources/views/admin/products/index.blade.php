@@ -2,13 +2,34 @@
     @if (! $currentMember || $currentMember->can_edit_products)
     <div class="p-4 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between">
         <a href="{{ route('admin.products.create') }}" class="btn btn-primary lg:w-auto lg:px-6"><x-icon name="plus" :size="20" /> Ajouter un produit</a>
-        <a href="{{ route('admin.categories.index') }}" class="mt-2 block text-center text-sm font-semibold text-accent lg:mt-0">Gérer les catégories</a>
+        <div class="mt-1 flex flex-wrap justify-center gap-x-6 lg:mt-0">
+            <a href="{{ route('admin.products.import') }}" class="inline-flex min-h-tap items-center text-sm font-semibold text-accent">Importer une liste</a>
+            <a href="{{ route('admin.categories.index') }}" class="inline-flex min-h-tap items-center text-sm font-semibold text-accent">Gérer les catégories</a>
+        </div>
     </div>
     @else
         <p class="p-4 text-sm text-text-muted">Touchez un produit pour corriger son stock.</p>
     @endif
 
-    @if ($products->isEmpty())
+    @if ($total > 8 || $noPhoto || $search !== '')
+        <form method="GET" action="{{ route('admin.products.index') }}" role="search" class="flex gap-2 px-4 pb-3 pt-1">
+            <label class="sr-only" for="q">Chercher un produit</label>
+            <input class="input min-w-0 flex-1" type="search" id="q" name="q" value="{{ $search }}" maxlength="80" placeholder="Chercher un produit">
+            <button class="btn btn-secondary w-auto shrink-0 px-4" type="submit">Chercher</button>
+        </form>
+        @if ($withoutPhoto || $noPhoto || $search !== '')
+            <div class="flex flex-wrap gap-2 px-4 pb-3" role="group" aria-label="Filtrer les produits">
+                @foreach ([['Tous ('.$total.')', [], ! $noPhoto && $search === ''], ['Sans photo ('.$withoutPhoto.')', ['photo' => 'sans'], $noPhoto]] as [$label, $query, $on])
+                    <a href="{{ route('admin.products.index', $query) }}" @if ($on) aria-current="true" @endif
+                       class="inline-flex min-h-8 items-center rounded-pill px-3 text-sm font-semibold {{ $on ? 'bg-accent text-on-accent' : 'bg-surface text-text-muted' }}">{{ $label }}</a>
+                @endforeach
+            </div>
+        @endif
+    @endif
+
+    @if ($products->isEmpty() && $total)
+        <p class="px-4 py-12 text-center text-text-muted">{{ $noPhoto && $search === '' ? 'Tous vos produits ont une photo. Bravo !' : 'Aucun produit trouvé.' }}</p>
+    @elseif ($products->isEmpty())
         <div class="px-4 py-12 text-center">
             <p class="text-lg font-semibold">Ajoutez votre premier produit en 1 minute.</p>
             <p class="mt-2 text-text-muted">Un nom, un prix, et vos clients peuvent déjà commander.</p>

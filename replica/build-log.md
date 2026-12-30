@@ -1,8 +1,24 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 224 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
-Parité (`replica-diff/parity.py`) : **91,3 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés et le jour de livraison.
+Tests : 244 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Parité (`replica-diff/parity.py`) : **93,9 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés, le jour de livraison, l'import et les prix de gros.
+
+## 2026-12-30 : lot 11, import d'une liste et prix de gros
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| Produits > Importer une liste (coller, Excel, CSV) | fait | photos dans le fichier | les CSV d'Excel en français sont en Windows-1252 avec des « ; » ; un guillemet de pouces (« Écran 24" ») avalait les lignes suivantes |
+| Vérifier la liste avant d'enregistrer | fait | corriger une ligne sur place | une ligne fausse bloque son produit entier, jamais la moitié des tailles ; le reste passe |
+| Télécharger mes produits, le modèle Excel | fait | prix de gros et suppléments dans le fichier | un nom qui commence par « = » doit rester un texte, à l'aller comme au retour |
+| Fiche produit, vitrine, panier : prix de gros | fait | — | compté sur toutes les tailles du produit ; pas de « Encore 4 pour… » si le stock ne suffit pas |
+| Produits : recherche, « Sans photo » | fait | — | — |
+
+- **Stock à part** : la liste peut dater d'avant les dernières ventes, donc le stock n'est remplacé que si le commerçant le coche.
+- On ne devine pas : « iPhone 13 250 000 » demande un séparateur ; un produit en double dans la boutique est signalé.
+- Fichiers venus de l'extérieur : 4 Mo au plus, 40 Mo une fois ouverts, 2 000 éléments, 500 lignes ; anciens .xls refusés avec une explication.
+- Bibliothèque `openspout/openspout` 4.33.2 (la 5.3 avait des failles connues) ; `composer audit` sans alerte.
+- Quantité maximale d'une ligne de panier : 999 (99 avant), pour la vente en gros.
 
 ## 2026-12-30 : lot 10, jour et heure de livraison
 

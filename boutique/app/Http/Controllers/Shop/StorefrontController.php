@@ -56,6 +56,7 @@ class StorefrontController extends Controller
         return view('shop.product', [
             'store' => $store,
             'product' => $product,
+            'inCart' => $cart->quantityOfProduct($product),
             'cartCount' => $cart->count(),
             'cartTotal' => $cart->subtotal(),
         ]);

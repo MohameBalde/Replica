@@ -81,6 +81,9 @@
                     ['phone', 'Votre livreur a tout sur son téléphone', 'Adresse, créneau choisi par le client, montant à encaisser : un message WhatsApp suffit. Vous êtes prévenu quand il a livré.'],
                     ['tag', 'Codes promo', '« TABASKI10 : −10 % » : partagez le lien, la remise se met toute seule et vous voyez ce qu\'elle rapporte. Formules Commerçant et Pro.'],
                     ['star', 'Des avis de clients livrés', 'Seul un client qui a reçu sa commande peut noter votre boutique. De quoi rassurer les suivants.'],
+                    ['bag', 'Prix de gros automatiques', 'Dès 6 pièces, le prix baisse tout seul, même en tailles mélangées. Le client voit combien il en manque pour en profiter.'],
+                    ['list', 'Votre liste de produits en une fois', 'Collez votre liste WhatsApp ou envoyez votre fichier Excel : vous vérifiez, puis tout est dans la boutique.'],
+                    ['users', 'Vos employés, sans vos chiffres', 'Chacun son accès : ils préparent les commandes et suivent le stock. Vous voyez qui a fait quoi. Formule Pro.'],
                 ] as [$icon, $t, $d])
                     <div class="card flex gap-3 p-4 md:block">
                         <span class="grid size-11 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"><x-icon :name="$icon" /></span>

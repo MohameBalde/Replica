@@ -116,7 +116,7 @@ class StaffTest extends TestCase
             if ($member->allows($name) || $name === 'admin.products.edit') {
                 continue;
             }
-            $url = preg_replace('/\{[^}]+\}/', (string) $order->id, str_replace('{type}', 'orange_money', $route->uri()));
+            $url = preg_replace('/\{[^}]+\}/', (string) $order->id, str_replace(['{type}', '{token}'], ['orange_money', str_repeat('a', 24)], $route->uri()));
             $this->actingAs($employee)->call($route->methods()[0], $url)->assertForbidden();
         }
 
