@@ -13,7 +13,7 @@
         @if ($products->isEmpty())
             <div class="rounded-md bg-surface p-4 text-center">
                 <p class="font-semibold">Ajoutez d'abord un produit.</p>
-                <a href="{{ route('admin.products.create') }}" class="btn btn-primary mt-3">Ajouter un produit</a>
+                @if (! $currentMember || $currentMember->can_edit_products)<a href="{{ route('admin.products.create') }}" class="btn btn-primary mt-3">Ajouter un produit</a>@endif
             </div>
         @else
             <h2 class="section-title">Client</h2>
@@ -58,11 +58,16 @@
                                 <input class="input @error("items.$i.quantity") is-invalid @enderror" id="i{{ $i }}-qty" name="items[{{ $i }}][quantity]" type="number" min="1" max="999" inputmode="numeric" value="{{ $row['quantity'] ?? 1 }}" data-qty>
                             </div>
                             <div>
+                                @if ($currentMember && ! $currentMember->can_edit_products)
+                                    <p class="label">Prix unitaire</p><p class="flex min-h-tap items-center text-sm text-text-muted">Prix du catalogue</p>
+                                    <input type="hidden" value="" data-own-price>
+                                @else
                                 <label class="label" for="i{{ $i }}-price">Prix unitaire <span class="font-normal text-text-muted">(si négocié)</span></label>
                                 <div class="input-group">
                                     <input class="input" id="i{{ $i }}-price" name="items[{{ $i }}][price]" inputmode="numeric" placeholder="Catalogue" value="{{ $row['price'] ?? '' }}" data-own-price>
                                     <span class="input-addon">GNF</span>
                                 </div>
+                                @endif
                             </div>
                         </div>
                         @error("items.$i.quantity")<p class="error">{{ $message }}</p>@enderror
@@ -116,7 +121,7 @@
             </fieldset>
 
             <div class="field">
-                <label class="label" for="internal_note">Note <span class="font-normal text-text-muted">(visible par vous seul)</span></label>
+                <label class="label" for="internal_note">Note <span class="font-normal text-text-muted">(le client ne la voit pas)</span></label>
                 <textarea class="input" id="internal_note" name="internal_note" rows="2" maxlength="500" placeholder="Ex. livrer après 17 h">{{ old('internal_note') }}</textarea>
             </div>
 

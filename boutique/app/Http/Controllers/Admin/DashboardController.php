@@ -33,6 +33,14 @@ class DashboardController extends Controller
         $store = $request->attributes->get('store');
 
         $todo = $this->todo($store);
+        $recent = fn () => $store->orders()->orderByDesc('id')->limit(3)->get([
+            'id', 'number', 'customer_name', 'total', 'status', 'payment_status', 'payment_method_type', 'source', 'whatsapp_sent_at', 'reminded_at', 'created_at',
+        ]);
+        // Un employé voit le travail à faire, pas les chiffres du patron.
+        if ($request->attributes->get('member')) {
+            return view('admin.dashboard-staff', ['store' => $store, 'todo' => $todo, 'lowStock' => $this->lowStock($store), 'recentOrders' => $recent()]);
+        }
+
         $starting = ! $todo['live_order'];
         $days = $starting ? Period::DEFAULT_DAYS : Period::days($request->query('periode'));
         $from = Period::start($days);
@@ -63,9 +71,7 @@ class DashboardController extends Controller
         return view('admin.dashboard', $data + [
             'sales' => $sales,
             'topProducts' => $sales['orders'] > 0 ? $this->topProducts($store, $from) : collect(),
-            'recentOrders' => $store->orders()->orderByDesc('id')->limit(3)->get([
-                'id', 'number', 'customer_name', 'total', 'status', 'payment_status', 'payment_method_type', 'source', 'whatsapp_sent_at', 'reminded_at', 'created_at',
-            ]),
+            'recentOrders' => $recent(),
         ]);
     }
 

@@ -5,7 +5,7 @@
         $exportUrl = route('admin.orders.export', array_filter(['statut' => $tab === 'all' ? null : $tab, 'paiement' => $payment]));
     @endphp
     <div class="flex justify-end gap-2 px-4 pt-3">
-        @if ($orders->isNotEmpty())
+        @if ($orders->isNotEmpty() && ! $currentMember)
             <a href="{{ $exportUrl }}" class="btn btn-secondary hidden w-auto gap-1 px-4 lg:inline-flex"><x-icon name="download" :size="18" /> Exporter (Excel)</a>
         @endif
         <a href="{{ route('admin.orders.create') }}" class="btn btn-primary w-auto gap-1 px-4"><x-icon name="plus" :size="18" /> Nouvelle commande</a>
@@ -30,8 +30,10 @@
                 {{ $label }}@if ($key === 'confirming' && $toVerify) ({{ $toVerify }})@endif
             </a>
         @endforeach
+        @unless ($currentMember)
         <a href="{{ route('admin.customers.index') }}" class="badge badge-neutral ml-auto min-h-8 shrink-0 gap-1 px-3 text-sm"><x-icon name="users" :size="14" /> Clients</a>
         <a href="{{ route('admin.reviews.index') }}" class="badge badge-neutral min-h-8 shrink-0 gap-1 px-3 text-sm"><span class="text-star" aria-hidden="true">★</span> Avis</a>
+        @endunless
     </div>
 
     @if ($toVerify && $payment !== 'confirming')
@@ -67,9 +69,11 @@
             @endforeach
         </ul>
         <div class="p-4">{{ $orders->links('pagination::simple-tailwind') }}</div>
+        @unless ($currentMember)
         <div class="px-4 pb-4 lg:hidden">
             <a href="{{ $exportUrl }}" class="btn btn-ghost min-h-tap gap-1 px-0"><x-icon name="download" :size="18" /> Exporter ces commandes (Excel)</a>
         </div>
+        @endunless
 
         {{-- Actions en masse : la barre apparaît dès qu'une commande est cochée (au-dessus du menu sur téléphone). --}}
         <p class="sr-only" aria-live="polite" data-bulk-live></p>

@@ -68,7 +68,7 @@
                 });
             }
         </script>
-    @else
+    @elseif (! $currentMember)
         <a href="{{ route('admin.subscription') }}" class="card mb-4 flex items-center gap-3 p-4">
             <x-icon name="sparkles" :size="20" class="shrink-0 text-accent" />
             <span class="flex-1"><span class="block font-semibold">Écrire ma fiche avec l'IA</span>

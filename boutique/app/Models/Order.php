@@ -111,6 +111,11 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class)->latest('id');
+    }
+
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);
@@ -121,11 +126,11 @@ class Order extends Model
         return ! $this->isCancelled() && ($this->status === 'completed' || $this->fulfillment_status === 'fulfilled');
     }
 
-    /** Un avis demande une commande livrée, passée par un client sur la vitrine ; le commerçant connecté ne note pas sa boutique. */
+    /** Un avis demande une commande livrée, passée par un client sur la vitrine ; le commerçant et ses employés connectés ne notent pas la boutique. */
     public function canBeReviewed(): bool
     {
         return $this->isDelivered() && $this->source !== self::MANUAL
-            && (int) auth()->id() !== (int) $this->store->user_id;
+            && ! $this->store->isRunBy(auth()->user());
     }
 
     public function paymentProofs(): HasMany

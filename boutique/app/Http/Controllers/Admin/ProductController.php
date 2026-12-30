@@ -243,7 +243,7 @@ class ProductController extends Controller
             if ($row['stock'] !== null && $delta !== 0) {
                 StockMovement::create([
                     'store_id' => $store->id, 'variant_id' => $variant->id,
-                    'delta' => $delta, 'reason' => $before === null ? 'restock' : 'adjust',
+                    'delta' => $delta, 'reason' => $before === null ? 'restock' : 'adjust', 'author' => auth()->user()?->name,
                 ]);
             }
         }

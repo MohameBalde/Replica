@@ -12,6 +12,7 @@
 
         <h2>2. Ce que nous gardons</h2>
         <p><strong>Commerçants</strong> : nom, numéro de téléphone, mot de passe (chiffré : personne ne peut le lire, pas même nous), e-mail si vous le donnez ; votre boutique (nom, numéro WhatsApp, ville, produits, photos, prix, stock, livraison, numéros Orange Money et MTN) ; l'historique de vos abonnements.</p>
+        <p><strong>Employés d'une boutique</strong> (formule Pro) : nom, numéro de téléphone, mot de passe (chiffré), et leurs actions sur les commandes et le stock, que le commerçant peut voir. Ils voient les commandes de la boutique, avec le nom, le numéro et l'adresse du client. Quand l'accès est retiré, le compte créé pour eux est supprimé ; leur nom reste dans l'historique des commandes.</p>
         <p><strong>Clients des boutiques</strong> : nom, numéro de téléphone, adresse ou repère de livraison, note éventuelle, contenu de la commande, et, si vous payez par Orange Money ou MTN MoMo, la capture et le n° de transaction que vous envoyez. Aucun compte ni mot de passe n'est demandé aux clients.</p>
         <p><strong>Avis</strong> : après la livraison, un client peut noter sa commande. La note, le commentaire et sa signature (prénom et initiale) sont publics. Il peut les modifier depuis la page de sa commande.</p>
         @if (\App\Support\AiSettings::enabled())

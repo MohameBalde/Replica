@@ -1,8 +1,25 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 199 tests, verts sur SQLite et sur MariaDB (au 27 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
-Parité (`replica-diff/parity.py`) : **87,8 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille.
+Tests : 213 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Parité (`replica-diff/parity.py`) : **89,6 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés.
+
+## 2026-12-30 : lot 9, comptes employés (formule Pro)
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| Réglages > Employés | fait | — | un numéro qui a déjà un compte doit donner son propre mot de passe : l'invitation ne permet jamais de prendre un compte existant |
+| Invitation (`/rejoindre/{jeton}`) | fait | — | WhatsApp ouvre le lien pour l'aperçu : l'ouvrir ne l'use pas |
+| Espace employé (Accueil, Commandes, Produits, Partager, Compte) | fait | — | les SMS Orange Money arrivent chez le patron : les textes disent à l'employé de lui demander |
+| Stock d'un produit (`/admin/produits/{id}/stock`) | fait | — | la correction s'ajoute aux ventes faites pendant la saisie, au lieu de les effacer |
+| Historique d'une commande | fait | actions du livreur | le nom est recopié : il reste après le départ de l'employé |
+
+- **Fermé par défaut** : un employé n'ouvre que les pages listées dans `StoreMember::ROUTES` (et `PRODUCT_ROUTES` si le patron l'autorise). Un test parcourt toutes les adresses de l'espace commerçant et vérifie le refus des autres, y compris celles qu'on ajoutera.
+- **Prix** : sans l'option « produits et prix », une commande saisie à la main garde le prix du catalogue.
+- **Départ** : accès coupé tout de suite sur tous les appareils, compte créé pour ce travail supprimé. Formule Pro terminée : accès en pause, rien n'est supprimé.
+- Alertes de commande envoyées au patron et à ses employés actifs ; les avis, au patron seulement.
+- Conditions et Confidentialité mises à jour.
+- **Tests** : tous utilisent maintenant un dossier de fichiers factice (`tests/TestCase.php`). Un test qui ferme un compte avait effacé les photos de la démo locale ; le serveur n'était pas concerné (dossier séparé pendant ses tests).
 
 ## 2026-12-27 : lot 8, fiche produit écrite par l'IA (formule Pro)
 

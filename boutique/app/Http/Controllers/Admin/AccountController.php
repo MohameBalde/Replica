@@ -32,6 +32,8 @@ class AccountController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        // Les comptes créés pour les employés de cette boutique partent avec elle.
+        $store?->members()->get()->each->remove();
         $user->delete();
 
         if ($store) {

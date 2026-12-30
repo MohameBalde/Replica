@@ -179,6 +179,7 @@
                 </span>
                 <span class="switch"><input type="checkbox" role="switch" name="is_visible" value="1" @checked(old('is_visible', $product->is_visible))><span></span></span>
             </label>
+            <a href="{{ route('admin.products.stock', $product->id) }}" class="mb-2 inline-flex min-h-tap items-center text-sm font-semibold text-accent">Corriger le stock et voir ses changements →</a>
             <p class="help mb-4">Lien direct pour vos pubs : <span class="font-mono break-all">{{ route('shop.product', [$product->store, $product]) }}</span></p>
         @endif
 

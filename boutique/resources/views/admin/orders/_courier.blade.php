@@ -25,7 +25,7 @@
                     <p class="font-semibold">{{ \App\Models\Order::COURIER_ISSUES[$issue] }}</p>
                     <p class="text-sm">Signalé par le livreur le {{ $when($order->courier_issue_at) }}.</p>
                 </div>
-                @if ($issue === 'refused' && $order->customer && ! $order->customer->cash_on_delivery_blocked)
+                @if ($issue === 'refused' && ! $currentMember && $order->customer && ! $order->customer->cash_on_delivery_blocked)
                     <form method="POST" action="{{ route('admin.customers.cod', $order->customer->id) }}" class="mb-3">
                         @csrf
                         <button class="btn btn-danger" type="submit">La prochaine fois, ce client paie d'abord</button>
