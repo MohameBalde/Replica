@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderEvent;
 use App\Models\PaymentProof;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -167,7 +168,7 @@ class OrderController extends Controller
     public function show(Request $request, int $order): View
     {
         $model = $this->find($request, $order);
-        $model->load('items', 'paymentProofs', 'customer', 'review');
+        $model->load('items', 'paymentProofs', 'customer', 'review', 'events');
 
         $customerMessage = 'Bonjour '.$model->customer_name.', ici '.$this->currentStore($request)->name.'. '
             .'Merci pour votre commande #'.$model->number.' ('.gnf($model->total).').';
@@ -222,7 +223,11 @@ class OrderController extends Controller
         if ($data['fulfillment_status'] !== 'fulfilled') {
             $model->delivered_at = null; // livraison annulée par le commerçant : la commande peut repartir
         }
+        $before = $model->only(array_keys(OrderEvent::FIELDS));
         $model->update($data);
+        if ($changes = OrderEvent::changes($before, $data)) {
+            OrderEvent::record($model->id, $changes);
+        }
 
         return back()->with('status', 'Commande #'.$model->number.' mise à jour.');
     }
@@ -235,6 +240,7 @@ class OrderController extends Controller
             return back()->withErrors(['order' => 'Cette commande n\'a plus besoin d\'être relancée.']);
         }
         $model->forceFill(['reminded_at' => now()])->save();
+        OrderEvent::record($model->id, 'Client relancé sur WhatsApp');
 
         return redirect()->away(WhatsAppMessage::url($model->customer_phone, WhatsAppMessage::reminder($model)));
     }
@@ -256,6 +262,7 @@ class OrderController extends Controller
             'courier_issue' => null, 'courier_issue_at' => null,
             'fulfillment_status' => 'out_for_delivery',
         ])->save();
+        OrderEvent::record($model->id, 'Fiche envoyée au livreur');
 
         return redirect()->away(WhatsAppMessage::share(WhatsAppMessage::forCourier($model)));
     }
@@ -263,7 +270,10 @@ class OrderController extends Controller
     public function cancel(Request $request, int $order, OrderPlacer $placer): RedirectResponse
     {
         $model = $this->find($request, $order);
-        $placer->cancel($model);
+        if (! $model->isCancelled()) {
+            $placer->cancel($model);
+            OrderEvent::record($model->id, 'Commande annulée, stock remis');
+        }
 
         return back()->with('status', 'Commande #'.$model->number.' annulée. Le stock a été remis.');
     }
@@ -293,9 +303,14 @@ class OrderController extends Controller
         if ($field === null) {
             $eligible->each(fn (Order $order) => $placer->cancel($order));
             $n = $eligible->count();
+            OrderEvent::record($eligible->modelKeys(), 'Commande annulée, stock remis');
         } else {
             // Revérifié à l'écriture : une commande annulée entre-temps (autre onglet, autre téléphone) ne revit pas.
             $n = Order::whereKey($eligible->modelKeys())->where('status', '!=', 'cancelled')->whereIn($fromField, $from)->update([$field => $value]);
+            if ($n > 0) {
+                [$name, $labels] = OrderEvent::FIELDS[$field];
+                OrderEvent::record($eligible->modelKeys(), $name.' : '.$labels[$value]);
+            }
         }
 
         if ($n === 0) {

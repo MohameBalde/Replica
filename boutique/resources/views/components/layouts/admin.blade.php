@@ -8,8 +8,13 @@
         ['admin.orders.index', ['admin.orders.*', 'admin.customers.*', 'admin.reviews.*'], 'inbox', 'Commandes'],
         ['admin.products.index', ['admin.products.*', 'admin.categories.*'], 'tag', 'Produits'],
         ['admin.share', ['admin.share*'], 'share', 'Partager'],
-        ['admin.settings.store', ['admin.settings.*', 'admin.checkout.*', 'admin.delivery.*', 'admin.payments.*', 'admin.promos.*', 'admin.subscription'], 'settings', 'Réglages'],
+        ['admin.settings.store', ['admin.settings.*', 'admin.checkout.*', 'admin.delivery.*', 'admin.payments.*', 'admin.promos.*', 'admin.staff.*', 'admin.subscription'], 'settings', 'Réglages'],
     ];
+    // Employé : seulement les pages qui lui sont ouvertes, et « Compte » à la place des réglages.
+    $member = $currentMember ?? null;
+    if ($member) {
+        $items[4] = ['admin.me', ['admin.me'], 'user', 'Compte'];
+    }
     // Ordinateur : un panneau plus large pour les listes, lisible pour les formulaires.
     $panel = $wide ? 'lg:max-w-wide' : 'lg:max-w-admin';
 @endphp
@@ -82,7 +87,7 @@
 
             <main class="flex-1 pb-24 lg:px-8 lg:py-6">
                 <div class="mx-auto {{ $panel }}">
-                    @isset($currentStore)
+                    @if (isset($currentStore) && ! $member)
                         {{-- Rappel avant la fin d'une formule payante : jamais de prélèvement, donc on prévient. --}}
                         @php $left = $currentStore->planDaysLeft(); @endphp
                         @if ($left !== null && $left <= config('wanllan.reminder_days'))
@@ -90,7 +95,7 @@
                                 Votre formule {{ \App\Support\Plans::get($currentStore->activePlan())['name'] }} se termine dans {{ $left }} jour{{ $left > 1 ? 's' : '' }}. Renouveler →
                             </a>
                         @endif
-                    @endisset
+                    @endif
 
                     <div class="lg:[&>.toast]:mx-0 lg:[&>.toast]:mt-0 lg:[&>.toast]:mb-4"><x-flash /></div>
 
@@ -98,7 +103,7 @@
                 </div>
             </main>
 
-            @isset($currentStore)
+            @if (isset($currentStore) && $nav)
                 <nav aria-label="Menu" class="fixed inset-x-0 bottom-0 z-30 mx-auto flex h-16 max-w-admin border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden">
                     @foreach ($items as [$route, $patterns, $icon, $label])
                         @php $active = request()->routeIs(...$patterns); @endphp
@@ -108,7 +113,7 @@
                         </a>
                     @endforeach
                 </nav>
-            @endisset
+            @endif
         </div>
     </div>
 </x-layouts.base>

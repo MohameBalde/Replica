@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Store;
+use App\Models\StoreMember;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Support\Plans;
@@ -127,6 +128,20 @@ class WhatsAppMessage
     {
         return 'Bonjour Wanllan 👋 J\'ai oublié mon mot de passe. Numéro de mon compte : '.phone_display($phone)
             .'. Pouvez-vous m\'envoyer un lien pour en choisir un nouveau ?';
+    }
+
+    /** Invitation d'un employé, envoyée par le patron depuis son propre WhatsApp. */
+    public static function staffInvite(StoreMember $member, Store $store, string $url): string
+    {
+        return 'Bonjour '.$member->name.' 👋 Voici votre accès pour gérer les commandes de '.$store->name.' sur Wanllan. '
+            .'Ouvrez ce lien et choisissez votre mot de passe (valable '.StoreMember::INVITE_DAYS.' jours, une seule fois) :'."\n".$url
+            ."\n".'Ensuite, connectez-vous avec ce numéro : '.phone_display($member->phone).'. Gardez votre mot de passe pour vous.';
+    }
+
+    public static function staffPassword(StoreMember $member, Store $store, string $url): string
+    {
+        return 'Bonjour '.$member->name.' 👋 Voici votre lien pour choisir un nouveau mot de passe ('.$store->name.' sur Wanllan). '
+            .'Il est valable '.(User::RESET_MINUTES / 60).' heure, une seule fois :'."\n".$url;
     }
 
     /** Lien « nouveau mot de passe » envoyé par l'équipe au WhatsApp du numéro du compte. */

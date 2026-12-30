@@ -70,7 +70,7 @@ Jusqu'à 10 photos par produit,produits,could,no,yes,replica-entrepreneur : « a
 "Codes promo (%, montant, minimum, date, usages, une fois par client)",vente,should,yes,yes,"formules Commerçant et Pro, lien ?promo=CODE"
 "Avis clients avec note, réponse et commentaire masquable",confiance,should,yes,yes,"seulement après une commande livrée"
 "Fiche produit écrite par IA à partir de la photo",produits,could,no,yes,"ajout Guinée, formule Pro : nom, description, texte de statut ; éteint tant que la clé n'est pas posée"
-"Comptes employés (équipe du commerçant)",réglages,should,yes,no,"repéré le 27 décembre 2026"
+"Comptes employés (équipe du commerçant)",réglages,should,yes,yes,"formule Pro, 5 au plus ; invitation par WhatsApp ; historique par commande"
 "Import des produits par fichier",produits,should,yes,no,"repéré le 27 décembre 2026"
 "Jour et heure de livraison au choix",livraison,should,yes,no,"repéré le 27 décembre 2026"
 "Prix de gros par quantité",vente,could,yes,no,"repéré le 27 décembre 2026"

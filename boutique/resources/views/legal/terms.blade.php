@@ -12,6 +12,7 @@
             <li>Il faut avoir au moins 18 ans pour ouvrir une boutique.</li>
             <li>Les informations du compte doivent être exactes.</li>
             <li>Vous gardez votre mot de passe pour vous. Tout ce qui se fait avec votre compte est sous votre responsabilité.</li>
+            <li>Un employé a son propre accès (formule Pro). Le commerçant choisit ses employés, répond de ce qu'ils font sur la boutique, et retire l'accès de ceux qui partent.</li>
         </ul>
 
         <h2>3. Ce que le commerçant s'engage à faire</h2>

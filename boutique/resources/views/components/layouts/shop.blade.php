@@ -4,7 +4,7 @@
     <div class="mx-auto flex min-h-dvh max-w-content flex-col bg-bg md:max-w-admin {{ $wide ? 'lg:max-w-wide' : 'lg:my-10 lg:min-h-0 lg:max-w-form lg:rounded-lg lg:border lg:border-border' }}">
         {{-- Le commerçant qui regarde sa propre vitrine : dans l'app installée sur ordinateur, la fenêtre n'a pas de bouton « retour ».
              Ouverte depuis son espace (« Voir ma boutique », nouvelle fenêtre) : on la referme ; sinon on va à son Accueil. Les clients ne voient pas cette barre. --}}
-        @if (auth()->check() && (int) auth()->id() === (int) $store->user_id)
+        @if (auth()->check() && $store->isRunBy(auth()->user()))
             <div class="flex items-center gap-2 border-b border-border bg-surface px-4 text-sm lg:px-8">
                 <a href="{{ route('admin.home') }}" class="inline-flex min-h-tap items-center gap-1 font-semibold text-accent"
                    onclick="if (history.length === 1 && document.referrer.startsWith(location.origin + '/admin')) window.close()">

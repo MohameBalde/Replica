@@ -25,11 +25,12 @@
     <section class="section">
         <h2 class="section-title">Client</h2>
         <p class="font-semibold">
-            @if ($order->customer)
+            @if ($order->customer && ! $currentMember)
                 <a class="text-accent" href="{{ route('admin.customers.show', $order->customer->id) }}">{{ $order->customer_name }}</a>
                 @if ($order->customer->cash_on_delivery_blocked)<span class="badge badge-danger ml-1">Paiement avant livraison</span>@endif
             @else
                 {{ $order->customer_name }}
+                @if ($order->customer?->cash_on_delivery_blocked)<span class="badge badge-danger ml-1">Paiement avant livraison</span>@endif
             @endif
         </p>
         <p class="text-text-muted">{{ phone_display($order->customer_phone) }}</p>
@@ -68,14 +69,14 @@
             <h2 class="section-title">Avis du client</h2>
             <p><x-stars :rating="$order->review->rating" /></p>
             @if ($order->review->comment)<p class="mt-1 [overflow-wrap:anywhere]">« {{ $order->review->comment }} »</p>@endif
-            <a href="{{ route('admin.reviews.index') }}" class="inline-flex min-h-tap items-center text-sm font-semibold text-accent">Répondre →</a>
+            @unless ($currentMember)<a href="{{ route('admin.reviews.index') }}" class="inline-flex min-h-tap items-center text-sm font-semibold text-accent">Répondre →</a>@endunless
         </section>
     @endif
 
     @if ($order->paymentProofs->isNotEmpty())
         <section class="section">
             <h2 class="section-title">Captures de paiement</h2>
-            <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">Une capture peut être fausse : cherchez le n° de transaction dans vos SMS {{ $order->paymentLabel() }} et vérifiez que {{ gnf($order->total) }} sont bien arrivés.</p>
+            <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">Une capture peut être fausse : {{ $currentMember ? 'donnez le n° de transaction au patron, il vérifie dans ses SMS '.$order->paymentLabel().' que '.gnf($order->total).' sont bien arrivés.' : 'cherchez le n° de transaction dans vos SMS '.$order->paymentLabel().' et vérifiez que '.gnf($order->total).' sont bien arrivés.' }}</p>
             <ul class="grid grid-cols-2 gap-3">
                 @foreach ($order->paymentProofs as $proof)
                     <li>
@@ -109,7 +110,7 @@
             @if ($order->isCashOnDelivery())
                 <p class="mb-3 rounded-md bg-accent-soft p-3 text-sm text-accent-strong">Paiement à la livraison : marquez « Payée » quand vous avez encaissé {{ gnf($order->total) }}.</p>
             @else
-                <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">Vérifiez sur votre téléphone que l'argent est bien arrivé avant de marquer « Payée ». Une capture d'écran peut être fausse.</p>
+                <p class="mb-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">{{ $currentMember ? 'Demandez au patron si l\'argent est bien arrivé avant de marquer « Payée ».' : 'Vérifiez sur votre téléphone que l\'argent est bien arrivé avant de marquer « Payée ».' }} Une capture d'écran peut être fausse.</p>
             @endif
             <form method="POST" action="{{ route('admin.orders.statuses', $order->id) }}">
                 @csrf @method('PATCH')
@@ -131,4 +132,21 @@
             </form>
         </section>
     @endunless
+
+    {{-- Qui a fait quoi : pour le patron. --}}
+    @if (! $currentMember && $order->events->isNotEmpty())
+        <section class="section border-b-0">
+            <details>
+                <summary class="flex min-h-tap cursor-pointer items-center font-semibold">Historique ({{ $order->events->count() }}) ▾</summary>
+                <ul class="divide-y divide-border text-sm">
+                    @foreach ($order->events as $event)
+                        <li class="flex items-baseline justify-between gap-3 py-2">
+                            <span class="min-w-0 [overflow-wrap:anywhere]"><strong>{{ $event->author }}</strong><span class="block">{{ $event->action }}</span></span>
+                            <span class="shrink-0 text-text-muted">{{ $event->created_at->timezone('Africa/Conakry')->format('d/m H:i') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        </section>
+    @endif
 </x-layouts.admin>

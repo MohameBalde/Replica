@@ -1,8 +1,12 @@
 <x-layouts.admin title="Produits" wide>
+    @if (! $currentMember || $currentMember->can_edit_products)
     <div class="p-4 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between">
         <a href="{{ route('admin.products.create') }}" class="btn btn-primary lg:w-auto lg:px-6"><x-icon name="plus" :size="20" /> Ajouter un produit</a>
         <a href="{{ route('admin.categories.index') }}" class="mt-2 block text-center text-sm font-semibold text-accent lg:mt-0">Gérer les catégories</a>
     </div>
+    @else
+        <p class="p-4 text-sm text-text-muted">Touchez un produit pour corriger son stock.</p>
+    @endif
 
     @if ($products->isEmpty())
         <div class="px-4 py-12 text-center">

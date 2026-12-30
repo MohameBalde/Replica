@@ -22,7 +22,7 @@ class Store extends Model
         'admin', 'c', 'connexion', 'inscription', 'deconnexion', 'api', 'up', 'storage',
         'build', 'login', 'register', 'logout', 'aide', 'support', 'contact', 'tarifs',
         'confidentialite', 'conditions', 'mentions-legales', 'cgu', 'gestion',
-        'mot-de-passe-oublie', 'nouveau-mot-de-passe', 'course',
+        'mot-de-passe-oublie', 'nouveau-mot-de-passe', 'course', 'rejoindre',
     ];
 
     /** Espace Gestion : on relance de 7 jours avant la fin jusqu'à 30 jours après. */
@@ -47,6 +47,34 @@ class Store extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(StoreMember::class);
+    }
+
+    /** Employés : formule Pro. Une formule terminée met leur accès en pause, sans rien supprimer. */
+    public function maxStaff(): int
+    {
+        return Plans::get($this->activePlan())['max_staff'];
+    }
+
+    public function canHaveStaff(): bool
+    {
+        return $this->maxStaff() > 0;
+    }
+
+    /** Le patron ou un de ses employés : ils voient la vitrine avec un bouton de retour et ne notent pas la boutique. */
+    public function isRunBy(?User $user): bool
+    {
+        return $user !== null && ((int) $user->id === (int) $this->user_id || $this->members()->where('user_id', $user->id)->exists());
+    }
+
+    /** Ceux qui reçoivent les alertes de commande : le patron, et ses employés tant que la formule est active. */
+    public function alertUserIds(): array
+    {
+        return array_merge([$this->user_id], $this->canHaveStaff() ? $this->members()->whereNotNull('user_id')->pluck('user_id')->all() : []);
     }
 
     public function categories(): HasMany

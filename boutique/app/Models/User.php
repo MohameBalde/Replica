@@ -67,6 +67,12 @@ class User extends Authenticatable
         return $this->hasOne(Store::class);
     }
 
+    /** La boutique d'un autre, où cette personne est employée. */
+    public function membership(): HasOne
+    {
+        return $this->hasOne(StoreMember::class);
+    }
+
     /** Appareils qui reçoivent l'alerte « nouvelle commande ». */
     public function pushSubscriptions(): HasMany
     {

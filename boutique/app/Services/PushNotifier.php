@@ -61,7 +61,7 @@ class PushNotifier
     {
         $order->loadMissing('store');
 
-        return $this->send($order->store->user_id, [
+        return $this->send($order->store->alertUserIds(), [
             'title' => 'Nouvelle commande · '.gnf($order->total),
             'body' => 'N° '.$order->number.' de '.$order->customer_name.'. Touchez pour la voir.',
             'url' => route('admin.orders.show', $order->id),
@@ -95,14 +95,14 @@ class PushNotifier
     public function newReview(Order $order, Review $review): int
     {
         return $this->about($order, 'Nouvel avis : '.str_repeat('★', $review->rating).str_repeat('☆', 5 - $review->rating),
-            $review->author.($review->comment ? ' : '.Str::limit(Str::squish($review->comment), 120, '…') : ' a noté sa commande n° '.$order->number.'.'), route('admin.reviews.index'));
+            $review->author.($review->comment ? ' : '.Str::limit(Str::squish($review->comment), 120, '…') : ' a noté sa commande n° '.$order->number.'.'), route('admin.reviews.index'), ownerOnly: true);
     }
 
-    private function about(Order $order, string $title, string $body, ?string $url = null): int
+    private function about(Order $order, string $title, string $body, ?string $url = null, bool $ownerOnly = false): int
     {
         $order->loadMissing('store');
 
-        return $this->send($order->store->user_id, [
+        return $this->send($ownerOnly ? [$order->store->user_id] : $order->store->alertUserIds(), [
             'title' => $title, 'body' => $body,
             'url' => $url ?? route('admin.orders.show', $order->id),
             'tag' => 'commande-'.$order->id,
@@ -111,7 +111,7 @@ class PushNotifier
 
     public function test(User $user): int
     {
-        return $this->send($user->id, [
+        return $this->send([$user->id], [
             'title' => 'Alertes Wanllan activées ✅',
             'body' => 'Vous serez prévenu ici à chaque nouvelle commande.',
             'url' => route('admin.home'),
@@ -119,10 +119,13 @@ class PushNotifier
         ]);
     }
 
-    /** @return int nombre d'appareils prévenus */
-    private function send(int $userId, array $message): int
+    /**
+     * @param  list<int>  $userIds
+     * @return int nombre d'appareils prévenus
+     */
+    private function send(array $userIds, array $message): int
     {
-        $subscriptions = PushSubscription::where('user_id', $userId)->get();
+        $subscriptions = PushSubscription::whereIn('user_id', $userIds)->get();
         if ($subscriptions->isEmpty()) {
             return 0;
         }

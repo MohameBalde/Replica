@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\OrderEvent;
 use App\Models\Store;
 use App\Models\Variant;
 use App\Services\OrderPlacer;
@@ -78,9 +79,11 @@ class ManualOrderController extends Controller
         $variants = Variant::with('product')->whereIn('id', $rows->pluck('variant_id'))
             ->whereHas('product', fn ($q) => $q->where('store_id', $store->id))->get()->keyBy('id');
 
-        $lines = $rows->map(function ($r) use ($variants) {
+        // Prix négocié : le patron, ou un employé qui a le droit de modifier les prix.
+        $freePrice = $request->attributes->get('member')?->can_edit_products ?? true;
+        $lines = $rows->map(function ($r) use ($variants, $freePrice) {
             $variant = $variants->get((int) $r['variant_id']) ?? throw ValidationException::withMessages(['items' => 'Un article choisi n\'existe plus. Rechargez la page.']);
-            $price = preg_replace('/\D+/', '', (string) ($r['price'] ?? ''));
+            $price = $freePrice ? preg_replace('/\D+/', '', (string) ($r['price'] ?? '')) : '';
             if (strlen($price) > 10) {
                 throw ValidationException::withMessages(['items' => 'Prix trop grand pour « '.$variant->product->name.' ».']);
             }
@@ -102,6 +105,8 @@ class ManualOrderController extends Controller
             'status' => $data['status'],
             'paid' => (bool) ($data['paid'] ?? false),
         ]);
+
+        OrderEvent::record($order->id, 'Commande saisie à la main'.($data['paid'] ?? false ? ', déjà payée' : ''));
 
         return redirect()->route('admin.orders.show', $order->id)->with('status', 'Commande #'.$order->number.' enregistrée.');
     }

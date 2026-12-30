@@ -21,4 +21,5 @@
         <button class="btn btn-whatsapp btn-lg mt-2" type="submit"><x-icon name="message" :size="20" /> Demander le lien sur WhatsApp</button>
         <p class="help text-center">Support : {{ config('wanllan.support_hours') }}. Le lien est valable 1 heure.</p>
     </form>
+    <p class="mt-6 text-center text-sm text-text-muted">Vous êtes employé d'une boutique ? Demandez le lien à votre patron : il le crée dans Réglages, puis Employés.</p>
 </x-layouts.guest>

@@ -15,9 +15,12 @@ use App\Http\Controllers\Admin\ShareController;
 use App\Http\Controllers\Admin\PromoCodeController;
 use App\Http\Controllers\Admin\PushSubscriptionController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\StockController;
 use App\Http\Controllers\Admin\StoreSettingsController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\StoreSetupController;
+use App\Http\Controllers\Auth\JoinStoreController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -48,6 +51,10 @@ Route::post('/deconnexion', [LoginController::class, 'destroy'])->middleware('au
 // Lien envoyé par l'équipe sur WhatsApp : ouvert aussi quand on est connecté (ex. un membre de l'équipe qui teste).
 Route::get('/nouveau-mot-de-passe/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
 Route::post('/nouveau-mot-de-passe/{token}', [PasswordResetController::class, 'update'])->middleware('throttle:auth')->name('password.update');
+
+// Invitation d'un employé, envoyée par son patron sur WhatsApp.
+Route::get('/rejoindre/{token}', [JoinStoreController::class, 'show'])->name('staff.join');
+Route::post('/rejoindre/{token}', [JoinStoreController::class, 'store'])->middleware('throttle:auth')->name('staff.accept');
 
 // Espace commerçant
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
@@ -96,6 +103,18 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/produits/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
         Route::post('/produits/ia', ProductWriterController::class)->middleware('throttle:ai')->name('products.ai');
         Route::put('/produits/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+
+        Route::get('/produits/{product}/stock', [StockController::class, 'edit'])->whereNumber('product')->name('products.stock');
+        Route::put('/produits/{product}/stock', [StockController::class, 'update'])->whereNumber('product')->name('products.stock.update');
+
+        // Employés (formule Pro). Ce qu'un employé peut ouvrir : StoreMember::ROUTES, tout le reste lui est fermé.
+        Route::get('/employes', [StaffController::class, 'index'])->name('staff.index');
+        Route::post('/employes', [StaffController::class, 'store'])->name('staff.store');
+        Route::post('/employes/{member}/lien', [StaffController::class, 'link'])->whereNumber('member')->name('staff.link');
+        Route::put('/employes/{member}', [StaffController::class, 'update'])->whereNumber('member')->name('staff.update');
+        Route::delete('/employes/{member}', [StaffController::class, 'destroy'])->whereNumber('member')->name('staff.destroy');
+        Route::get('/moi', [StaffController::class, 'me'])->name('me');
+        Route::post('/moi/partir', [StaffController::class, 'leave'])->name('me.leave');
 
         // S20 : boutique (infos, ouvert / fermé)
         Route::get('/reglages', [StoreSettingsController::class, 'edit'])->name('settings.store');

@@ -29,6 +29,7 @@ class Plans
                 'badge' => true,
                 'promos' => false,
                 'ai' => false,
+                'max_staff' => 0,
                 'features' => ['15 produits', 'Commandes illimitées', 'Paiement à la livraison contrôlé', 'Orange Money et MTN MoMo'],
             ],
             self::MERCHANT => [
@@ -39,6 +40,7 @@ class Plans
                 'badge' => true,
                 'promos' => true,
                 'ai' => false,
+                'max_staff' => 0,
                 'features' => ['Produits illimités', 'Tout ce qu\'il y a dans Découverte', 'Codes promo', '« Ce qui fait vendre » : ventes par pub', 'Support WhatsApp'],
             ],
             self::PRO => [
@@ -49,7 +51,9 @@ class Plans
                 'badge' => false,
                 'promos' => true,
                 'ai' => true,
+                'max_staff' => 5,
                 'features' => ['Tout ce qu\'il y a dans Commerçant',
+                    'Jusqu\'à 5 employés, chacun avec son propre accès',
                     // Annoncé seulement quand la fonction marche vraiment.
                     ...(AiSettings::enabled() ? ['Fiches produits écrites avec l\'IA ('.AiSettings::monthlyQuota().' par mois)'] : []),
                     'Sans la mention « créée avec Wanllan »', 'Support prioritaire', 'Mise en place de la boutique offerte avec l\'année'],

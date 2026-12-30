@@ -20,7 +20,7 @@ class StoreSetupController extends Controller
 
     public function create(Request $request): View|RedirectResponse
     {
-        if ($request->user()->store()->exists()) {
+        if ($request->user()->store()->exists() || $request->user()->membership()->exists()) {
             return redirect()->route('admin.home');
         }
 
@@ -32,7 +32,7 @@ class StoreSetupController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        if ($request->user()->store()->exists()) {
+        if ($request->user()->store()->exists() || $request->user()->membership()->exists()) {
             return redirect()->route('admin.home');
         }
 
