@@ -46,6 +46,10 @@
         </section>
 
         <section class="section">
+            @if ($order->deliver_on)
+                <h2 class="section-title">À livrer</h2>
+                <p class="mb-4 text-lg font-semibold">{{ ucfirst($order->deliveryTime()) }}</p>
+            @endif
             <h2 class="section-title">Adresse</h2>
             <p class="text-lg [overflow-wrap:anywhere]">{{ $order->address }}</p>
             @include('admin.orders._answers')

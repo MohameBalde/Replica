@@ -35,6 +35,7 @@ class DashboardController extends Controller
         $todo = $this->todo($store);
         $recent = fn () => $store->orders()->orderByDesc('id')->limit(3)->get([
             'id', 'number', 'customer_name', 'total', 'status', 'payment_status', 'payment_method_type', 'source', 'whatsapp_sent_at', 'reminded_at', 'created_at',
+            'fulfillment_status', 'deliver_on', 'deliver_from', 'deliver_to',
         ]);
         // Un employé voit le travail à faire, pas les chiffres du patron.
         if ($request->attributes->get('member')) {
@@ -83,7 +84,7 @@ class DashboardController extends Controller
     {
         $todo = [
             'live_order' => false, 'to_verify' => 0, 'pending' => 0, 'pending_old' => 0,
-            'pending_no_wa' => 0, 'cod_count' => 0, 'cod_amount' => 0, 'cod_completed' => 0,
+            'pending_no_wa' => 0, 'cod_count' => 0, 'cod_amount' => 0, 'cod_completed' => 0, 'due_today' => 0,
         ];
         // Aucune commande n'a jamais été passée : rien à lire.
         if ($store->next_order_number <= 1001) {
@@ -93,8 +94,10 @@ class DashboardController extends Controller
         $rows = $store->orders()->toBase()
             ->selectRaw('status, payment_status, payment_method_type, COUNT(*) AS n, SUM(total) AS amount, '
                 .'SUM(CASE WHEN created_at < ? THEN 1 ELSE 0 END) AS old, '
-                .'SUM(CASE WHEN whatsapp_sent_at IS NULL AND reminded_at IS NULL THEN 1 ELSE 0 END) AS no_wa',
-                [now()->subHours(self::PENDING_OLD_HOURS)->utc()->toDateTimeString()])
+                .'SUM(CASE WHEN whatsapp_sent_at IS NULL AND reminded_at IS NULL THEN 1 ELSE 0 END) AS no_wa, '
+                // Même règle que le filtre « À livrer aujourd'hui » (Order::scopeDueToday).
+                .'SUM(CASE WHEN deliver_on <= ? AND fulfillment_status <> \'fulfilled\' THEN 1 ELSE 0 END) AS due',
+                [now()->subHours(self::PENDING_OLD_HOURS)->utc()->toDateTimeString(), Period::today()])
             ->groupBy('status', 'payment_status', 'payment_method_type')
             ->get();
 
@@ -104,6 +107,9 @@ class DashboardController extends Controller
             $todo['live_order'] = $todo['live_order'] || ($active && $n > 0);
             if ($active && $r->payment_status === 'confirming') {
                 $todo['to_verify'] += $n;
+            }
+            if (in_array($r->status, ['pending', 'confirmed'], true)) {
+                $todo['due_today'] += (int) $r->due;
             }
             if ($r->status === 'pending') {
                 $todo['pending'] += $n;

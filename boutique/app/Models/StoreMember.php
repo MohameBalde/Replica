@@ -17,7 +17,7 @@ class StoreMember extends Model
     public const ROUTES = [
         'home', 'push.store', 'push.destroy', 'push.test', 'me', 'me.leave',
         'orders.index', 'orders.bulk', 'orders.create', 'orders.store', 'orders.show', 'orders.print',
-        'orders.statuses', 'orders.remind', 'orders.courier', 'orders.cancel', 'orders.proof',
+        'orders.statuses', 'orders.schedule', 'orders.remind', 'orders.courier', 'orders.cancel', 'orders.proof',
         'products.index', 'products.stock', 'products.stock.update',
         'share', 'share.qr', 'share.image',
     ];

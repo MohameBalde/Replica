@@ -1,5 +1,5 @@
 {{-- Accueil d'un employé : ce qu'il y a à faire, sans les chiffres de vente. --}}
-@php $nothingToDo = ! $todo['to_verify'] && ! $todo['pending'] && ! $todo['pending_no_wa'] && ! $todo['cod_count'] && $lowStock->isEmpty(); @endphp
+@php $nothingToDo = ! $todo['to_verify'] && ! $todo['pending'] && ! $todo['pending_no_wa'] && ! $todo['cod_count'] && ! $todo['due_today'] && $lowStock->isEmpty(); @endphp
 <x-layouts.admin title="Accueil">
     @unless ($store->is_open)
         <p class="mx-4 mt-3 rounded-md bg-warning-soft p-3 text-sm text-on-warning-soft">La boutique est fermée : les clients ne peuvent pas commander. Seul le patron peut la rouvrir.</p>
@@ -13,6 +13,7 @@
             <ul class="space-y-2">
                 @foreach ([
                     [$todo['to_verify'], ['paiement' => 'confirming'], 'paiement à vérifier', 'paiements à vérifier', 'Le client a envoyé une capture. Demandez au patron si l\'argent est arrivé avant de marquer « Payée ».', 'bg-warning-soft text-on-warning-soft'],
+                    [$todo['due_today'], ['paiement' => 'livrer'], 'commande à livrer aujourd\'hui', 'commandes à livrer aujourd\'hui', 'Promises pour aujourd\'hui, ou en retard.', 'bg-warning-soft text-on-warning-soft'],
                     [$todo['pending_no_wa'], ['paiement' => 'relancer'], 'client à relancer', 'clients à relancer', 'Commande enregistrée, mais jamais envoyée sur WhatsApp.', 'bg-warning-soft text-on-warning-soft'],
                     [$todo['pending'], ['statut' => 'pending'], 'commande en attente', 'commandes en attente', 'À confirmer avec le client sur WhatsApp.', 'bg-accent-soft/50'],
                     [$todo['cod_count'], ['paiement' => 'cod'], 'commande à encaisser à la livraison', 'commandes à encaisser à la livraison', 'Marquez « Payée » quand l\'argent est reçu.', 'bg-surface'],

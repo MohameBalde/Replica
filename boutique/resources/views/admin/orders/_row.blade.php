@@ -12,6 +12,9 @@
             @if ($order->status === 'pending' && ! $order->whatsapp_sent_at)
                 <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
             @endif
+            @if ($order->deliver_on && $order->canBeScheduled())
+                <span class="badge {{ $order->isLate() ? 'badge-danger' : 'badge-info' }}">{{ $order->isLate() ? 'En retard · ' : '' }}{{ $order->deliveryTimeShort() }}</span>
+            @endif
             @if ($order->sourceLabel())
                 <span class="text-xs text-text-muted">{{ $order->sourceLabel() }}</span>
             @endif

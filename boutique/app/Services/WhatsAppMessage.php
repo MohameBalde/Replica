@@ -75,6 +75,9 @@ class WhatsAppMessage
         $lines[] = '';
         $lines[] = 'Nom : '.$order->customer_name;
         $lines[] = 'Service : '.$order->delivery_method_name;
+        if ($order->deliver_on) {
+            $lines[] = 'Pour : *'.$order->deliveryTime().'*';
+        }
         if ($order->address) {
             $lines[] = 'Adresse : '.($short ? Str::limit($order->address, 80, '…') : $order->address);
         }
@@ -174,6 +177,7 @@ class WhatsAppMessage
             .($method && filled($method->account_number) ? ' au '.phone_display($method->account_number).($method->account_name ? ' ('.$method->account_name.')' : '') : '')
             // La page de la commande n'accepte une capture que tant que rien n'est payé.
             .($partial ? ', puis envoyez-nous la capture ici.' : ', puis ajoutez la capture sur le lien ci-dessous.');
+        $planned = $order->address ? 'livraison prévue' : 'retrait prévu';
         $cashLeft = $order->isCashOnDelivery() && in_array($order->payment_status, ['unpaid', 'partially_paid'], true);
 
         if ($order->isCancelled()) {
@@ -190,7 +194,14 @@ class WhatsAppMessage
                 in_array($order->payment_status, ['unpaid', 'partially_paid'], true) => 'votre commande est confirmée ✅'."\n".'Il reste le paiement : '.$howToPay,
                 default => 'votre commande est confirmée ✅',
             };
-            $messages['confirm'] = ['Confirmer la commande', $hello."\n".$ref.' : '.$text."\n".$invoice];
+            $messages['confirm'] = ['Confirmer la commande', $hello."\n".$ref.' : '.$text."\n".($order->deliver_on && ! $order->isLate() ? ucfirst($planned).' : '.$order->deliveryTime().".\n" : '').$invoice];
+        }
+        if ($order->deliver_on && $order->canBeScheduled()) {
+            $messages['schedule'] = $order->isLate()
+                ? ['Prévenir du retard', $hello."\n".$ref.' : elle n\'a pas pu être remise '.$order->deliveryTime().', toutes nos excuses 🙏'
+                    ."\n".'Quel jour et quelle heure vous conviennent maintenant ?']
+                : ['Confirmer le jour et l\'heure', $hello."\n".$ref.' : '.$planned.' '.$order->deliveryTime()
+                .".\n".'Est-ce que cela vous convient ? Répondez OUI, ou proposez un autre moment.'];
         }
         if (! $order->isCashOnDelivery() && in_array($order->payment_status, ['unpaid', 'partially_paid'], true)) {
             $messages['payment'] = ['Rappeler le paiement', $hello."\n".$ref.' : il reste le paiement. '
@@ -248,7 +259,8 @@ class WhatsAppMessage
 
         $lines = ['🛵 *Course #'.$order->number.'* · '.$order->store->name, '',
             'Client : '.Str::squish($order->customer_name).', '.phone_display($order->customer_phone),
-            'Adresse : '.Str::limit(Str::squish((string) $order->address), max($max, 80), '…')];
+            'Adresse : '.Str::limit(Str::squish((string) $order->address), max($max, 80), '…'),
+            ...($order->deliver_on ? ['Pour : *'.$order->deliveryTime().'*'] : [])];
         foreach ($max ? ($order->answers ?? []) : [] as $qa) {
             $lines[] = Str::limit($qa['q'], 40, '…').' : '.Str::limit($qa['a'], $max, '…');
         }

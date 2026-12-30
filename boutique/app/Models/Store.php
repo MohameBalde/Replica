@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use App\Support\OpeningHours;
 use App\Support\AiSettings;
+use App\Support\DeliverySlots;
+use App\Support\OpeningHours;
 use App\Support\Plans;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,12 +32,12 @@ class Store extends Model
     public const REMIND_AFTER_DAYS = 30;
 
     protected $fillable = ['name', 'slug', 'whatsapp_number', 'city', 'description', 'is_open', 'welcome_message',
-        'checkout_questions', 'opening_hours', 'closed_outside_hours'];
+        'checkout_questions', 'opening_hours', 'closed_outside_hours', 'delivery_slots'];
 
     protected function casts(): array
     {
         return ['is_open' => 'boolean', 'next_order_number' => 'integer', 'plan_expires_at' => 'datetime', 'suspended_at' => 'datetime',
-            'checkout_questions' => 'array', 'opening_hours' => 'array', 'closed_outside_hours' => 'boolean'];
+            'checkout_questions' => 'array', 'opening_hours' => 'array', 'closed_outside_hours' => 'boolean', 'delivery_slots' => 'array'];
     }
 
     public function getRouteKeyName(): string
@@ -167,6 +168,11 @@ class Store extends Model
     public function openingHours(): OpeningHours
     {
         return new OpeningHours($this->opening_hours);
+    }
+
+    public function deliverySlots(): DeliverySlots
+    {
+        return new DeliverySlots($this->delivery_slots);
     }
 
     /** Ouverte (interrupteur) et, si le commerçant l'a choisi, dans ses horaires. */

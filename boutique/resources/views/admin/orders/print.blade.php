@@ -47,6 +47,7 @@
             <div class="md:text-right">
                 <p class="text-xs font-semibold tracking-wide text-text-muted uppercase">Livraison et paiement</p>
                 <p>{{ $order->delivery_method_name }}</p>
+                @if ($order->deliver_on)<p>Pour : {{ $order->deliveryTime() }}</p>@endif
                 <p>{{ $order->paymentLabel() }}</p>
                 <p class="font-semibold">{{ $payment }}</p>
             </div>

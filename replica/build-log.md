@@ -1,8 +1,21 @@
 # Journal de construction
 
 App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 213 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
-Parité (`replica-diff/parity.py`) : **89,6 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés.
+Tests : 224 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+Parité (`replica-diff/parity.py`) : **91,3 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés et le jour de livraison.
+
+## 2026-12-30 : lot 10, jour et heure de livraison
+
+| écran | état | ce qui manque | plus dur que prévu |
+| --- | --- | --- | --- |
+| Réglages > Livraison : jours, créneaux, délai, obligatoire | fait | nombre maximum de livraisons par créneau | un seul jour par semaine et 2 jours de délai : il faut chercher sur 2 semaines pour qu'il reste un choix |
+| Commande du client : « Jour et heure souhaités » | fait | — | un créneau peut passer pendant que le client remplit : revérifié par le serveur |
+| Fiche commande : fixer, changer, retirer ; en retard | fait | — | un message « confirmer le jour » avec une date passée n'a pas de sens : il devient « Prévenir du retard » |
+| Listes « À livrer aujourd'hui », « Livraisons à venir », Accueil | fait | — | le compte de l'Accueil et la liste suivent la même règle (`Order::scopeDueToday`), testés ensemble |
+
+- Le rendez-vous est montré partout : WhatsApp, suivi du client, facture, fiche du livreur, export Excel.
+- La date est gardée en texte « 2026-12-31 » (colonne `date`, sans conversion) : même comparaison sur MySQL et SQLite.
+- Éteint par défaut : rien ne change pour les boutiques existantes.
 
 ## 2026-12-30 : lot 9, comptes employés (formule Pro)
 

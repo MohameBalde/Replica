@@ -89,6 +89,10 @@
                 </select>
                 @error('delivery_method_id')<p class="error">{{ $message }}</p>@enderror
             </div>
+            <details class="mb-4 rounded-md border border-border px-3" @if (old('deliver_on') || old('deliver_from') || $errors->has('deliver_on')) open @endif>
+                <summary class="flex min-h-tap cursor-pointer items-center font-semibold">Jour et heure <span class="ml-1 font-normal text-text-muted">(facultatif)</span> <span class="ml-auto text-text-muted" aria-hidden="true">▾</span></summary>
+                @include('admin.orders._schedule_fields')
+            </details>
             <div class="field">
                 <label class="label" for="payment_method_id">Paiement</label>
                 <select class="input @error('payment_method_id') is-invalid @enderror" id="payment_method_id" name="payment_method_id">
@@ -122,7 +126,7 @@
 
             <div class="field">
                 <label class="label" for="internal_note">Note <span class="font-normal text-text-muted">(le client ne la voit pas)</span></label>
-                <textarea class="input" id="internal_note" name="internal_note" rows="2" maxlength="500" placeholder="Ex. livrer après 17 h">{{ old('internal_note') }}</textarea>
+                <textarea class="input" id="internal_note" name="internal_note" rows="2" maxlength="500" placeholder="Ex. sonner chez le gardien">{{ old('internal_note') }}</textarea>
             </div>
 
             {{-- Téléphone : au-dessus du menu du bas (h-16). --}}

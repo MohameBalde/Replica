@@ -11,6 +11,7 @@ use App\Services\Promo;
 use App\Services\PushNotifier;
 use App\Services\SourceTracker;
 use App\Support\Phone;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -45,6 +46,7 @@ class CheckoutController extends Controller
                 'payments' => PaymentOptions::available($store, $d, $total)->pluck('id')->all(),
                 'codNote' => $cod && $cod->is_active ? PaymentOptions::cashOnDeliveryRefusal($store, $cod, $d, $total) : null,
                 'needsAddress' => $d->needsAddress(),
+                'slot' => $d->allows_slot,
                 'minOrder' => $d->min_order,
             ]];
         });
@@ -52,8 +54,9 @@ class CheckoutController extends Controller
         $paymentMethods = $store->paymentMethods()->where('is_active', true)->get()->filter->isComplete()->values();
 
         $closed = $store->closedNotice();
+        $slots = $deliveryMethods->contains('allows_slot', true) ? $store->deliverySlots()->options(CarbonImmutable::now()) : [];
 
-        return view('shop.checkout', compact('store', 'lines', 'subtotal', 'deliveryMethods', 'paymentMethods', 'options', 'closed', 'promo', 'discount'));
+        return view('shop.checkout', compact('slots', 'store', 'lines', 'subtotal', 'deliveryMethods', 'paymentMethods', 'options', 'closed', 'promo', 'discount'));
     }
 
     public function store(Request $request, Store $store, OrderPlacer $placer): RedirectResponse
@@ -84,6 +87,7 @@ class CheckoutController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string', 'max:500'],
             'promo_code' => ['nullable', 'string', 'max:20'],
+            'slot' => ['nullable', 'string', 'max:30'],
         ] + $rules, [
             'name.required' => 'Indiquez votre nom.',
             'phone.required' => 'Indiquez votre numéro WhatsApp.',

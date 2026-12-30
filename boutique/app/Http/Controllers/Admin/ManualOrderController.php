@@ -7,6 +7,7 @@ use App\Models\OrderEvent;
 use App\Models\Store;
 use App\Models\Variant;
 use App\Services\OrderPlacer;
+use App\Support\DeliverySlots;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class ManualOrderController extends Controller
             'items.*.variant_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
             'items.*.price' => ['nullable', 'string', 'max:20'],
-        ], [
+        ] + DeliverySlots::rules(), [
             'name.required' => 'Indiquez le nom du client.',
             'phone.required' => 'Indiquez le numéro WhatsApp du client.',
             'phone.regex' => 'Entrez un numéro guinéen valable, par exemple 620 00 00 00.',
@@ -104,7 +105,7 @@ class ManualOrderController extends Controller
             'payment_method_id' => (int) $data['payment_method_id'],
             'status' => $data['status'],
             'paid' => (bool) ($data['paid'] ?? false),
-        ]);
+        ] + ($data['status'] === 'completed' ? [] : DeliverySlots::fromInput($data))); // déjà remise : rien à programmer
 
         OrderEvent::record($order->id, 'Commande saisie à la main'.($data['paid'] ?? false ? ', déjà payée' : ''));
 
