@@ -81,6 +81,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/commandes/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::get('/commandes/{order}/facture', [OrderController::class, 'print'])->whereNumber('order')->name('orders.print');
         Route::patch('/commandes/{order}/statuts', [OrderController::class, 'updateStatuses'])->whereNumber('order')->name('orders.statuses');
+        Route::patch('/commandes/{order}/rendez-vous', [OrderController::class, 'schedule'])->whereNumber('order')->name('orders.schedule');
         Route::post('/commandes/{order}/relancer', [OrderController::class, 'remind'])->whereNumber('order')->name('orders.remind');
         Route::post('/commandes/{order}/livreur', [OrderController::class, 'sendToCourier'])->whereNumber('order')->name('orders.courier');
         Route::post('/commandes/{order}/annuler', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
@@ -126,6 +127,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         // S18 : modes de livraison (frais, minimum, paiement à la livraison par mode)
         Route::get('/livraison', [DeliverySettingsController::class, 'index'])->name('delivery.index');
         Route::post('/livraison', [DeliverySettingsController::class, 'store'])->name('delivery.store');
+        Route::put('/livraison/creneaux', [DeliverySettingsController::class, 'updateSlots'])->name('delivery.slots');
         Route::put('/livraison/{method}', [DeliverySettingsController::class, 'update'])->whereNumber('method')->name('delivery.update');
 
         // Codes promo (formules Commerçant et Pro)

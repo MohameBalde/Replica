@@ -35,7 +35,7 @@
             </details>
         @endforeach
 
-        <details class="card" @if ($errors->any() && ! old('_method_id')) open @endif>
+        <details class="card" @if ($errors->any() && ! old('_method_id') && ! old('use_slots')) open @endif>
             <summary class="flex min-h-tap cursor-pointer items-center gap-2 p-4 font-semibold text-accent">
                 <x-icon name="plus" :size="20" /> Ajouter un mode de livraison
             </summary>
@@ -48,8 +48,10 @@
                         @endforeach
                     </div>
                 @endif
-                @include('admin.settings._delivery_form', ['method' => new \App\Models\DeliveryMethod(['type' => 'delivery', 'allows_cash_on_delivery' => true, 'is_active' => true]), 'action' => route('admin.delivery.store'), 'verb' => 'POST'])
+                @include('admin.settings._delivery_form', ['method' => new \App\Models\DeliveryMethod(['type' => 'delivery', 'allows_cash_on_delivery' => true, 'allows_slot' => true, 'is_active' => true]), 'action' => route('admin.delivery.store'), 'verb' => 'POST'])
             </div>
         </details>
     </div>
+
+    @include('admin.settings._delivery_slots')
 </x-layouts.admin>

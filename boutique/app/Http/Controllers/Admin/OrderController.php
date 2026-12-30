@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Models\Store;
 use App\Services\OrderPlacer;
 use App\Services\WhatsAppMessage;
+use App\Support\DeliverySlots;
 use App\Support\Period;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -26,7 +27,11 @@ class OrderController extends Controller
 {
     public const TABS = ['all' => 'Toutes', 'pending' => 'En attente', 'confirmed' => 'Confirmées', 'completed' => 'Terminées', 'cancelled' => 'Annulées'];
 
-    public const PAYMENT_FILTERS = ['confirming' => 'À vérifier', 'unpaid' => 'Non payées', 'cod' => 'À la livraison', 'paid' => 'Payées', 'relancer' => 'À relancer'];
+    public const PAYMENT_FILTERS = ['livrer' => 'À livrer aujourd\'hui', 'avenir' => 'Livraisons à venir',
+        'confirming' => 'À vérifier', 'unpaid' => 'Non payées', 'cod' => 'À la livraison', 'paid' => 'Payées', 'relancer' => 'À relancer'];
+
+    /** Filtres montrés seulement quand des commandes ont un rendez-vous ; triés par jour et heure. */
+    public const SCHEDULE_FILTERS = ['livrer', 'avenir'];
 
     /** Actions en masse : [champ, valeur, groupe du menu, libellé du menu, message (une / plusieurs)]. Annuler remet le stock. */
     public const BULK_ACTIONS = [
@@ -59,6 +64,7 @@ class OrderController extends Controller
 
         $orders = $this->filtered($store, $tab, $payment)
             ->withCount('items')
+            ->when(in_array($payment, self::SCHEDULE_FILTERS, true), fn ($q) => $q->orderBy('deliver_on')->orderBy('deliver_from'))
             ->latest()
             ->paginate(30)
             ->withQueryString();
@@ -67,7 +73,9 @@ class OrderController extends Controller
 
         $toVerify = $store->orders()->where('payment_status', 'confirming')->where('status', '!=', 'cancelled')->count();
 
-        return view('admin.orders.index', compact('orders', 'tab', 'counts', 'payment', 'toVerify'));
+        $scheduled = ['livrer' => $store->orders()->dueToday()->count(), 'avenir' => $store->orders()->dueLater()->count()];
+
+        return view('admin.orders.index', compact('orders', 'tab', 'counts', 'payment', 'toVerify', 'scheduled'));
     }
 
     /**
@@ -96,6 +104,7 @@ class OrderController extends Controller
         'N°', 'Date', 'Client', 'Téléphone', 'Commande', 'Paiement', 'Moyen de paiement', 'Livraison',
         'Mode de livraison', 'Adresse', 'Articles', 'Sous-total (GNF)', 'Frais de livraison (GNF)', 'Total (GNF)',
         'Source', 'Réponses du client', 'Note du client', 'Note interne', 'Remise (GNF)', 'Code promo',
+        'Livraison prévue',
     ];
 
     private function exportRow(Order $order): array
@@ -125,6 +134,7 @@ class OrderController extends Controller
             $order->internal_note,
             $order->discount,
             $order->promo_code,
+            $order->deliveryTime(),
         ];
     }
 
@@ -162,7 +172,9 @@ class OrderController extends Controller
             ->when($tab === 'all' && in_array($payment, ['confirming', 'unpaid', 'cod'], true), fn ($q) => $q->where('status', '!=', 'cancelled'))
             ->when($payment === 'cod', fn ($q) => $q->where('payment_method_type', 'cash_on_delivery')->where('payment_status', 'unpaid'))
             ->when($payment === 'relancer', fn ($q) => $q->toRemind())
-            ->when($payment && ! in_array($payment, ['cod', 'relancer'], true), fn ($q) => $q->where('payment_status', $payment));
+            ->when($payment === 'livrer', fn ($q) => $q->dueToday())
+            ->when($payment === 'avenir', fn ($q) => $q->dueLater())
+            ->when($payment && ! in_array($payment, ['cod', 'relancer', ...self::SCHEDULE_FILTERS], true), fn ($q) => $q->where('payment_status', $payment));
     }
 
     public function show(Request $request, int $order): View
@@ -230,6 +242,25 @@ class OrderController extends Controller
         }
 
         return back()->with('status', 'Commande #'.$model->number.' mise à jour.');
+    }
+
+    /** Fixe, change ou retire le jour et l'heure de livraison (ou de retrait). */
+    public function schedule(Request $request, int $order): RedirectResponse
+    {
+        $model = $this->find($request, $order);
+        $data = $request->boolean('clear')
+            ? ['deliver_on' => null, 'deliver_from' => null, 'deliver_to' => null]
+            : DeliverySlots::fromInput($request->validate(DeliverySlots::rules()));
+        if (! $model->canBeScheduled()) {
+            return back()->withErrors(['order' => 'Cette commande est déjà livrée ou annulée.']);
+        }
+
+        $model->update($data);
+        if ($model->wasChanged(array_keys($data))) {
+            OrderEvent::record($model->id, $model->deliver_on ? 'Livraison prévue : '.$model->deliveryTime() : 'Jour de livraison retiré');
+        }
+
+        return back()->with('status', $model->deliver_on ? 'Prévue '.$model->deliveryTime().'. Pensez à prévenir le client.' : 'Jour de livraison retiré.');
     }
 
     /** Relance le client qui n'a jamais envoyé sa commande, puis ouvre WhatsApp avec le message prêt. */

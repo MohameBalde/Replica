@@ -9,6 +9,7 @@ use App\Models\PromoCode;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Variant;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class OrderPlacer
 {
     /**
-     * @param  array{name:string, phone:string, address:?string, note:?string, delivery_method_id:int, payment_method_id:int, answers?:list<array{q:string, a:string}>, promo_code?:?string}  $data
+     * @param  array{name:string, phone:string, address:?string, note:?string, delivery_method_id:int, payment_method_id:int, answers?:list<array{q:string, a:string}>, promo_code?:?string, slot?:?string}  $data
      */
     public function place(Store $store, Cart $cart, array $data, string $source = 'direct', ?string $campaign = null): Order
     {
@@ -38,6 +39,8 @@ class OrderPlacer
         if ($delivery->needsAddress() && blank($data['address'] ?? null)) {
             throw ValidationException::withMessages(['address' => 'Indiquez votre adresse de livraison.']);
         }
+
+        $appointment = self::appointment($store, $delivery, $data['slot'] ?? null);
 
         $subtotal = (int) $lines->sum('line_total');
         if ($subtotal < $delivery->min_order) {
@@ -80,6 +83,7 @@ class OrderPlacer
             'delivery_method_id' => $delivery->id,
             'delivery_method_name' => $delivery->name,
             'delivery_fee' => $delivery->fee,
+            ...$appointment,
             'discount' => $discount,
             'promo_code' => $promo?->code,
             'payment_method_id' => $payment->id,
@@ -89,6 +93,26 @@ class OrderPlacer
             'source' => $source,
             'campaign' => $campaign,
         ], 'cart', $promo);
+    }
+
+    /** Jour et heure choisis par le client, revérifiés : un créneau peut passer pendant qu'il remplit le formulaire. */
+    private static function appointment(Store $store, DeliveryMethod $delivery, ?string $choice): array
+    {
+        $slots = $store->deliverySlots();
+        if (! $delivery->allows_slot) {
+            return []; // champ masqué pour ce mode : rien à lire
+        }
+        if (blank($choice)) {
+            if ($slots->isRequired()) {
+                throw ValidationException::withMessages(['slot' => 'Choisissez le jour et l\'heure.']);
+            }
+
+            return [];
+        }
+
+        // « cart » : si la boutique vient de couper les créneaux, le champ n'est plus là pour porter l'erreur.
+        return $slots->find($choice, CarbonImmutable::now())
+            ?? throw ValidationException::withMessages([$slots->isSet() ? 'slot' : 'cart' => 'Ce créneau n\'est plus disponible : '.($slots->isSet() ? 'choisissez-en un autre.' : 'validez à nouveau, la boutique vous dira quand elle livre.')]);
     }
 
     /** Le code est retiré : le récapitulatif montre le nouveau total avant que le client valide à nouveau. */
@@ -105,7 +129,7 @@ class OrderPlacer
      * que les commandes de la vitrine.
      *
      * @param  Collection<int, array{variant: Variant, quantity: int, unit_price: int}>  $lines
-     * @param  array{name:string, phone:string, address:?string, internal_note:?string, delivery_method_id:int, payment_method_id:int, status:string, paid:bool}  $data
+     * @param  array{name:string, phone:string, address:?string, internal_note:?string, delivery_method_id:int, payment_method_id:int, status:string, paid:bool, deliver_on?:?string, deliver_from?:?string, deliver_to?:?string}  $data
      */
     public function placeManual(Store $store, Collection $lines, array $data): Order
     {
@@ -140,6 +164,9 @@ class OrderPlacer
             'delivery_method_id' => $delivery->id,
             'delivery_method_name' => $delivery->name,
             'delivery_fee' => $delivery->fee,
+            'deliver_on' => $data['deliver_on'] ?? null,
+            'deliver_from' => $data['deliver_from'] ?? null,
+            'deliver_to' => $data['deliver_to'] ?? null,
             'payment_method_id' => $payment->id,
             'payment_method_type' => $payment->type,
             'subtotal' => $subtotal,

@@ -21,13 +21,14 @@
         @endforeach
     </nav>
 
-    <div class="flex gap-2 overflow-x-auto px-4 py-3" role="group" aria-label="Filtrer par paiement">
+    <div class="flex gap-2 overflow-x-auto px-4 py-3 lg:flex-wrap" role="group" aria-label="Filtrer par paiement ou par jour de livraison">
         @foreach (\App\Http\Controllers\Admin\OrderController::PAYMENT_FILTERS as $key => $label)
             @php $on = $payment === $key; @endphp
+            @continue (isset($scheduled[$key]) && ! $scheduled[$key] && ! $on)
             <a href="{{ route('admin.orders.index', array_filter(['statut' => $tab === 'all' ? null : $tab, 'paiement' => $on ? null : $key])) }}"
                @if ($on) aria-current="true" @endif
                class="badge min-h-8 shrink-0 px-3 text-sm {{ $on ? 'bg-accent text-on-accent' : 'badge-neutral' }}">
-                {{ $label }}@if ($key === 'confirming' && $toVerify) ({{ $toVerify }})@endif
+                {{ $label }}@if ($key === 'confirming' && $toVerify) ({{ $toVerify }})@endif{{ ($scheduled[$key] ?? 0) ? ' ('.$scheduled[$key].')' : '' }}
             </a>
         @endforeach
         @unless ($currentMember)

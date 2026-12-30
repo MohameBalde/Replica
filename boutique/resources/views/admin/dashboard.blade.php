@@ -124,7 +124,7 @@
         {{-- ===== Accueil normal ===== --}}
         @php
             $t = $todo;
-            $nothingToDo = ! $t['to_verify'] && ! $t['pending'] && ! $t['cod_count'] && $lowStock->isEmpty();
+            $nothingToDo = ! $t['to_verify'] && ! $t['pending'] && ! $t['cod_count'] && ! $t['due_today'] && $lowStock->isEmpty();
             $periods = ['aujourdhui' => 'Aujourd\'hui', '7j' => '7 jours', '30j' => '30 jours'];
             $s = $sales;
             $today = \Carbon\CarbonImmutable::now($tz);
@@ -149,6 +149,16 @@
                                     <span class="w-9 shrink-0 text-center text-xl font-bold tabular-nums">{{ $t['to_verify'] }}</span>
                                     <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $t['to_verify'] > 1 ? 'paiements à vérifier' : 'paiement à vérifier' }}</span>
                                         <span class="block text-sm">Le client a envoyé une capture. Vérifiez sur votre téléphone avant de marquer « Payée ».</span></span>
+                                    <span aria-hidden="true">→</span>
+                                </a>
+                            </li>
+                        @endif
+                        @if ($t['due_today'])
+                            <li>
+                                <a href="{{ route('admin.orders.index', ['paiement' => 'livrer']) }}" class="flex min-h-tap items-center gap-3 rounded-md bg-warning-soft px-3 py-2.5 text-on-warning-soft">
+                                    <span class="w-9 shrink-0 text-center text-xl font-bold tabular-nums">{{ $t['due_today'] }}</span>
+                                    <span class="min-w-0 flex-1"><span class="block font-semibold">{{ $t['due_today'] > 1 ? 'commandes à livrer aujourd\'hui' : 'commande à livrer aujourd\'hui' }}</span>
+                                        <span class="block text-sm">{{ $t['due_today'] > 1 ? 'Promises' : 'Promise' }} pour aujourd'hui, ou en retard.</span></span>
                                     <span aria-hidden="true">→</span>
                                 </a>
                             </li>

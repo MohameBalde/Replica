@@ -11,7 +11,7 @@ class DeliveryMethod extends Model
 
     public const DELIVERY = 'delivery';
 
-    protected $fillable = ['name', 'type', 'fee', 'min_order', 'allows_cash_on_delivery', 'is_active', 'position'];
+    protected $fillable = ['name', 'type', 'fee', 'min_order', 'allows_cash_on_delivery', 'allows_slot', 'is_active', 'position'];
 
     protected function casts(): array
     {
@@ -19,6 +19,7 @@ class DeliveryMethod extends Model
             'fee' => 'integer',
             'min_order' => 'integer',
             'allows_cash_on_delivery' => 'boolean',
+            'allows_slot' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

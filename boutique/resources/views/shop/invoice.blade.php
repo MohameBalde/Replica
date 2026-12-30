@@ -106,6 +106,7 @@
     <section class="section border-b-0 text-sm">
         <p><span class="text-text-muted">Nom :</span> {{ $order->customer_name }}</p>
         <p><span class="text-text-muted">Service :</span> {{ $order->delivery_method_name }}</p>
+        @if ($order->deliver_on)<p><span class="text-text-muted">Pour :</span> <strong>{{ $order->deliveryTime() }}</strong></p>@endif
         @if ($order->address)<p><span class="text-text-muted">Adresse :</span> {{ $order->address }}</p>@endif
         @include('admin.orders._answers', ['class' => ''])
         <p class="mt-3 text-text-muted">Gardez ce lien : il montre l'état de votre commande.</p>

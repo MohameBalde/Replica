@@ -78,7 +78,7 @@
                     ['chart', 'Savoir quelle pub fait vendre', 'Chaque lien est étiqueté : vous voyez combien de visites et de ventes viennent de Facebook, TikTok ou WhatsApp.'],
                     ['signal', 'Rapide même en 3G', 'Pages légères et photos compressées automatiquement : vos clients ne s\'impatientent pas.'],
                     ['lock', 'Un paiement facile à vérifier', 'Le client envoie sa capture et le n° de transaction Orange Money ou MTN. Vous seul les voyez, et un n° déjà utilisé est signalé.'],
-                    ['phone', 'Votre livreur a tout sur son téléphone', 'Adresse, numéro du client, montant à encaisser : un message WhatsApp suffit. Vous êtes prévenu quand il a livré.'],
+                    ['phone', 'Votre livreur a tout sur son téléphone', 'Adresse, créneau choisi par le client, montant à encaisser : un message WhatsApp suffit. Vous êtes prévenu quand il a livré.'],
                     ['tag', 'Codes promo', '« TABASKI10 : −10 % » : partagez le lien, la remise se met toute seule et vous voyez ce qu\'elle rapporte. Formules Commerçant et Pro.'],
                     ['star', 'Des avis de clients livrés', 'Seul un client qui a reçu sa commande peut noter votre boutique. De quoi rassurer les suivants.'],
                 ] as [$icon, $t, $d])

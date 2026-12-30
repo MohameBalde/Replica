@@ -67,6 +67,22 @@
                        placeholder="Quartier, rue, repère (ex. près de la mosquée)">
                 @error('address')<p class="error">{{ $message }}</p>@enderror
             </div>
+
+            @if ($slots)
+                @php $slotRequired = $store->deliverySlots()->isRequired(); @endphp
+                <div class="field mt-4 mb-0" id="slot-field">
+                    <label class="label" for="slot">Jour et heure souhaités</label>
+                    <select class="input @error('slot') is-invalid @enderror" id="slot" name="slot">
+                        <option value="">{{ $slotRequired ? 'Choisissez un moment…' : 'Dès que possible' }}</option>
+                        @foreach ($slots as $day => $hours)
+                            <optgroup label="{{ $day }}">
+                                @foreach ($hours as $value => $label)<option value="{{ $value }}" @selected(old('slot') === $value)>{{ $label }}</option>@endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    @error('slot')<p class="error">{{ $message }}</p>@enderror
+                </div>
+            @endif
         </section>
 
         <section class="section">
@@ -132,6 +148,11 @@
                 document.getElementById('fee').textContent = fmt(o.fee);
                 document.getElementById('total').textContent = fmt(o.total);
                 document.getElementById('address-field').hidden = !o.needsAddress;
+                const slot = document.getElementById('slot-field');
+                if (slot) {
+                    slot.hidden = !o.slot;
+                    slot.querySelector('select').disabled = !o.slot;
+                }
                 form.querySelectorAll('[data-payment]').forEach(el => {
                     const allowed = o.payments.includes(Number(el.dataset.payment));
                     el.hidden = !allowed;

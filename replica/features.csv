@@ -72,7 +72,7 @@ Jusqu'à 10 photos par produit,produits,could,no,yes,replica-entrepreneur : « a
 "Fiche produit écrite par IA à partir de la photo",produits,could,no,yes,"ajout Guinée, formule Pro : nom, description, texte de statut ; éteint tant que la clé n'est pas posée"
 "Comptes employés (équipe du commerçant)",réglages,should,yes,yes,"formule Pro, 5 au plus ; invitation par WhatsApp ; historique par commande"
 "Import des produits par fichier",produits,should,yes,no,"repéré le 27 décembre 2026"
-"Jour et heure de livraison au choix",livraison,should,yes,no,"repéré le 27 décembre 2026"
+"Jour et heure de livraison au choix",livraison,should,yes,yes,"jours, 4 créneaux au plus, délai, obligatoire ou non, par mode de livraison"
 "Prix de gros par quantité",vente,could,yes,no,"repéré le 27 décembre 2026"
 "Pixel Meta et TikTok",partage,could,yes,no,"repéré le 27 décembre 2026"
 "Messages WhatsApp automatiques et diffusion",clients,could,yes,no,"API payante de Meta, au message"

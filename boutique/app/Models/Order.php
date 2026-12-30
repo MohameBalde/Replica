@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\DeliverySlots;
+use App\Support\Period;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -69,7 +72,7 @@ class Order extends Model
     protected $fillable = [
         'customer_id', 'number', 'public_token', 'status', 'payment_status', 'fulfillment_status',
         'customer_name', 'customer_phone', 'address', 'note', 'answers', 'delivery_method_id', 'delivery_method_name',
-        'delivery_fee', 'discount', 'promo_code', 'payment_method_id', 'payment_method_type', 'subtotal', 'total', 'currency',
+        'delivery_fee', 'deliver_on', 'deliver_from', 'deliver_to', 'discount', 'promo_code', 'payment_method_id', 'payment_method_type', 'subtotal', 'total', 'currency',
         'source', 'campaign', 'internal_note', 'whatsapp_sent_at', 'cancelled_at',
     ];
 
@@ -152,6 +155,50 @@ class Order extends Model
     public function scopeToRemind(Builder $query): void
     {
         $query->where('status', 'pending')->whereNull('whatsapp_sent_at')->whereNull('reminded_at');
+    }
+
+    /**
+     * Rendez-vous de livraison ou de retrait qui reste à tenir. « deliver_on » est un texte
+     * « 2026-12-31 » : pas de conversion, donc la même comparaison sur MySQL et SQLite.
+     */
+    public function scopeScheduled(Builder $query): void
+    {
+        $query->whereNotNull('deliver_on')->whereIn('status', ['pending', 'confirmed'])->where('fulfillment_status', '!=', 'fulfilled');
+    }
+
+    /** À livrer aujourd'hui, retards compris. */
+    public function scopeDueToday(Builder $query): void
+    {
+        $query->scheduled()->where('deliver_on', '<=', Period::today());
+    }
+
+    public function scopeDueLater(Builder $query): void
+    {
+        $query->scheduled()->where('deliver_on', '>', Period::today());
+    }
+
+    /** « jeudi 31 décembre, 9 h – 12 h », ou null sans rendez-vous. */
+    public function deliveryTime(): ?string
+    {
+        return $this->deliver_on ? DeliverySlots::long($this->deliver_on, $this->deliver_from, $this->deliver_to) : null;
+    }
+
+    /** « Demain 9 h – 12 h », pour les listes du commerçant. */
+    public function deliveryTimeShort(): ?string
+    {
+        return $this->deliver_on ? DeliverySlots::short($this->deliver_on, $this->deliver_from, $this->deliver_to) : null;
+    }
+
+    /** Un rendez-vous peut encore être fixé ou changé. */
+    public function canBeScheduled(): bool
+    {
+        return ! $this->isCancelled() && ! $this->isDelivered();
+    }
+
+    public function isLate(): bool
+    {
+        return $this->deliver_on && $this->canBeScheduled()
+            && CarbonImmutable::now(Period::TZ)->format('Y-m-d H:i') > $this->deliver_on.' '.($this->deliver_to ?? '24:00');
     }
 
     /** Le client a une adresse, et la commande n'est ni annulée ni livrée : on peut la confier à un livreur. */

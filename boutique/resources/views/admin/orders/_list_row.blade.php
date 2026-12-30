@@ -22,6 +22,9 @@
             @if ($order->status === 'pending' && ! $order->whatsapp_sent_at)
                 <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
             @endif
+            @if ($order->deliver_on && $order->canBeScheduled())
+                <span class="badge {{ $order->isLate() ? 'badge-danger' : 'badge-info' }}">{{ $order->isLate() ? 'En retard · ' : '' }}{{ $order->deliveryTimeShort() }}</span>
+            @endif
             @if ($order->sourceLabel())
                 <span class="text-xs text-text-muted">{{ $order->sourceLabel() }}</span>
             @endif
@@ -43,6 +46,8 @@
             <span class="badge {{ $order->reminded_at ? 'badge-neutral' : 'badge-warning' }}">{{ $order->reminded_at ? 'Relancé' : 'WhatsApp non envoyé' }}</span>
         @endif
     </span>
-    <span class="hidden text-sm xl:block">{{ \App\Models\Order::FULFILLMENT_STATUSES[$order->fulfillment_status] ?? '' }}</span>
+    <span class="hidden text-sm xl:block">{{ \App\Models\Order::FULFILLMENT_STATUSES[$order->fulfillment_status] ?? '' }}
+        @if ($order->deliver_on && $order->canBeScheduled())<span class="block text-xs font-semibold whitespace-nowrap {{ $order->isLate() ? 'text-danger' : 'text-accent' }}">@if ($order->isLate())En retard<br>@endif{{ \App\Support\DeliverySlots::short($order->deliver_on, null, null) }}@if ($order->deliver_from && ! $order->isLate())<br>{{ \App\Support\DeliverySlots::hours($order->deliver_from, $order->deliver_to) }}@endif</span>@endif
+    </span>
     <span class="price hidden text-right xl:block">{{ gnf($order->total) }}</span>
 </li>

@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryMethod;
 use App\Models\Store;
+use App\Support\DeliverySlots;
+use App\Support\OpeningHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -27,6 +30,7 @@ class DeliverySettingsController extends Controller
 
         return view('admin.settings.delivery', [
             'methods' => $methods,
+            'slots' => $store->deliverySlots(),
             'cod' => $store->cashOnDelivery(),
             'suggestions' => collect(self::SUGGESTIONS)->reject(fn ($s) => $used->contains(fn ($u) => str_contains($u, mb_strtolower($s))))->values(),
         ]);
@@ -57,6 +61,52 @@ class DeliverySettingsController extends Controller
         return back()->with('status', '« '.$model->name.' » enregistré.');
     }
 
+    /** Jour et heure au choix du client : jours, créneaux, délai avant le créneau. */
+    public function updateSlots(Request $request): RedirectResponse
+    {
+        $store = $this->currentStore($request);
+        if (! $request->boolean('use_slots')) {
+            $store->update(['delivery_slots' => null]);
+
+            return back()->with('status', 'Le client ne choisit plus le jour ni l\'heure.');
+        }
+
+        $data = $request->validate([
+            'days' => ['required', 'array'],
+            'days.*' => ['integer', Rule::in(array_keys(OpeningHours::DAYS))],
+            'slots' => ['required', 'array', 'max:'.DeliverySlots::MAX],
+            'slots.*.from' => ['nullable', 'date_format:H:i'],
+            'slots.*.to' => ['nullable', 'date_format:H:i'],
+            'notice' => ['required', Rule::in(array_keys(DeliverySlots::NOTICES))],
+        ], [
+            'days.required' => 'Cochez au moins un jour.',
+            'slots.*.from.date_format' => 'Heure à écrire comme 09:00.',
+            'slots.*.to.date_format' => 'Heure à écrire comme 12:00.',
+        ]);
+
+        $slots = collect($data['slots'])->filter(fn ($s) => filled($s['from'] ?? null) || filled($s['to'] ?? null))
+            ->map(function ($s, $i) {
+                $slot = ['from' => $s['from'] ?? null, 'to' => DeliverySlots::closing($s['to'] ?? null)];
+                if (! $slot['from'] || ! $slot['to'] || $slot['to'] <= $slot['from']) {
+                    throw ValidationException::withMessages(["slots.$i" => 'Créneau '.($i + 1).' : l\'heure de fin doit venir après l\'heure de début.']);
+                }
+
+                return $slot;
+            })->unique()->sortBy(fn ($s) => $s['from'].$s['to'])->values();
+        if ($slots->isEmpty()) {
+            throw ValidationException::withMessages(['slots' => 'Ajoutez au moins un créneau, par exemple de 09:00 à 12:00.']);
+        }
+
+        $store->update(['delivery_slots' => [
+            'days' => collect($data['days'])->map(fn ($d) => (int) $d)->unique()->sort()->values()->all(),
+            'slots' => $slots->all(),
+            'notice' => (int) $data['notice'],
+            'required' => $request->boolean('slots_required'),
+        ]]);
+
+        return back()->with('status', 'Jours et créneaux enregistrés.');
+    }
+
     private function validated(Request $request): array
     {
         $digits = fn ($v) => ($c = preg_replace('/\D+/', '', (string) $v)) === '' ? '0' : $c;
@@ -73,7 +123,8 @@ class DeliverySettingsController extends Controller
             'allows_cash_on_delivery' => $request->boolean('allows_cash_on_delivery'),
             // Case décochée = champ absent = désactivé (le formulaire d'ajout envoie is_active=1).
             'is_active' => $request->boolean('is_active'),
-        ];
+            // Case montrée seulement quand la boutique propose des créneaux.
+        ] + ($request->has('slot_shown') ? ['allows_slot' => $request->boolean('allows_slot')] : []);
     }
 
     private function currentStore(Request $request): Store
