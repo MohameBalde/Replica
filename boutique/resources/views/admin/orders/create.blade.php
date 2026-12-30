@@ -47,7 +47,7 @@
                                         $label = $product->name.($variant->name !== 'Standard' ? ' ('.$variant->name.')' : '');
                                         $stock = $variant->stock === null ? '' : ($variant->stock > 0 ? ' · '.$variant->stock.' en stock' : ' · épuisé');
                                     @endphp
-                                    <option value="{{ $variant->id }}" data-price="{{ $variant->price }}" @selected((string) ($row['variant_id'] ?? '') === (string) $variant->id)
+                                    <option value="{{ $variant->id }}" data-price="{{ $variant->price }}" @if ($product->bulk_prices) data-product="{{ $product->id }}" data-bulk="{{ json_encode($product->bulkList()) }}" @endif @selected((string) ($row['variant_id'] ?? '') === (string) $variant->id)
                                             @disabled($variant->stock === 0)>{{ $label }} · {{ gnf($variant->price) }}{{ $stock }}</option>
                                 @endforeach
                             @endforeach
@@ -147,11 +147,18 @@
                 const fmt = n => new Intl.NumberFormat('fr-FR').format(n).replace(/\s/g, ' ') + ' GNF';
                 function total() {
                     let sum = 0;
+                    // Prix de gros : nombre de pièces par produit, tous choix confondus.
+                    const count = {};
+                    rows.querySelectorAll('[data-item]').forEach(row => {
+                        const id = row.querySelector('[data-variant]').selectedOptions[0]?.dataset.product;
+                        if (id) count[id] = (count[id] || 0) + digits(row.querySelector('[data-qty]').value);
+                    });
+                    const catalogue = opt => JSON.parse(opt.dataset.bulk || '[]').reduce((p, t) => count[opt.dataset.product] >= t.min ? Math.min(p, t.price) : p, Number(opt.dataset.price));
                     rows.querySelectorAll('[data-item]').forEach(row => {
                         const opt = row.querySelector('[data-variant]').selectedOptions[0];
                         if (!opt || !opt.value) return;
                         const own = row.querySelector('[data-own-price]').value.trim();
-                        const price = own === '' ? Number(opt.dataset.price) : digits(own);
+                        const price = own === '' ? catalogue(opt) : digits(own);
                         sum += price * digits(row.querySelector('[data-qty]').value); // 0 ou vide : la ligne ne compte pas (le serveur la refusera)
                     });
                     const fee = Number(form.querySelector('[data-delivery]').selectedOptions[0]?.dataset.fee || 0);

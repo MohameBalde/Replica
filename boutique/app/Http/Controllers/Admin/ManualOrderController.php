@@ -82,7 +82,10 @@ class ManualOrderController extends Controller
 
         // Prix négocié : le patron, ou un employé qui a le droit de modifier les prix.
         $freePrice = $request->attributes->get('member')?->can_edit_products ?? true;
-        $lines = $rows->map(function ($r) use ($variants, $freePrice) {
+        // Prix de gros : le nombre se compte par produit, tous choix confondus, comme dans le panier du client.
+        $perProduct = $rows->groupBy(fn ($r) => $variants->get((int) $r['variant_id'])?->product_id)
+            ->map(fn ($g) => (int) $g->sum(fn ($r) => (int) ($r['quantity'] ?? 1) ?: 1));
+        $lines = $rows->map(function ($r) use ($variants, $freePrice, $perProduct) {
             $variant = $variants->get((int) $r['variant_id']) ?? throw ValidationException::withMessages(['items' => 'Un article choisi n\'existe plus. Rechargez la page.']);
             $price = $freePrice ? preg_replace('/\D+/', '', (string) ($r['price'] ?? '')) : '';
             if (strlen($price) > 10) {
@@ -92,7 +95,7 @@ class ManualOrderController extends Controller
             return [
                 'variant' => $variant,
                 'quantity' => (int) ($r['quantity'] ?? 1) ?: 1,
-                'unit_price' => $price === '' ? $variant->price : (int) $price, // vide = prix du catalogue
+                'unit_price' => $price === '' ? $variant->product->unitPrice($variant, $perProduct[$variant->product_id]) : (int) $price, // vide = prix du catalogue, ou de gros
             ];
         })->values();
 

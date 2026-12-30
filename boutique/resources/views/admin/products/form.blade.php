@@ -17,6 +17,10 @@
     if (count($addonRows) < \App\Models\Product::MAX_ADDONS) {
         $addonRows[] = ['key' => '', 'name' => '', 'price' => '', 'text' => ''];
     }
+    // Prix de gros : paliers enregistrés (ou renvoyés après une erreur), complétés par des lignes vides.
+    $bulkRows = array_values(old('bulk', array_map(fn ($t) => ['min' => $t['min'], 'price' => gnf($t['price'], false)], $product->bulkList())));
+    $hasBulk = collect($bulkRows)->contains(fn ($r) => filled($r['min'] ?? null) || filled($r['price'] ?? null));
+    $bulkRows = array_pad($bulkRows, \App\Models\Product::MAX_BULK, ['min' => '', 'price' => '']);
 @endphp
 <x-layouts.admin :title="$editing ? 'Modifier le produit' : 'Nouveau produit'" :back="route('admin.products.index')">
     <form method="POST" action="{{ $editing ? route('admin.products.update', $product->id) : route('admin.products.store') }}"
@@ -88,13 +92,13 @@
                 <div id="variant-rows" class="space-y-3">
                     @foreach ($rows as $i => $row)
                         <div class="grid grid-cols-[1fr_7rem_4.5rem] gap-2" data-row>
-                            <input type="hidden" name="variants[{{ $i }}][id]" value="{{ $row['id'] }}">
+                            <input type="hidden" name="variants[{{ $i }}][id]" value="{{ $row['id'] ?? '' }}">
                             <label class="sr-only" for="v{{ $i }}-name">Choix</label>
-                            <input class="input" id="v{{ $i }}-name" name="variants[{{ $i }}][name]" value="{{ $row['name'] }}" placeholder="Ex. 42 / Noir" maxlength="80">
+                            <input class="input" id="v{{ $i }}-name" name="variants[{{ $i }}][name]" value="{{ $row['name'] ?? '' }}" placeholder="Ex. 42 / Noir" maxlength="80">
                             <label class="sr-only" for="v{{ $i }}-price">Prix</label>
-                            <input class="input" id="v{{ $i }}-price" name="variants[{{ $i }}][price]" value="{{ $row['price'] }}" inputmode="numeric" placeholder="Prix">
+                            <input class="input" id="v{{ $i }}-price" name="variants[{{ $i }}][price]" value="{{ $row['price'] ?? '' }}" inputmode="numeric" placeholder="Prix">
                             <label class="sr-only" for="v{{ $i }}-stock">Stock</label>
-                            <input class="input" id="v{{ $i }}-stock" name="variants[{{ $i }}][stock]" value="{{ $row['stock'] }}" inputmode="numeric" placeholder="Stock">
+                            <input class="input" id="v{{ $i }}-stock" name="variants[{{ $i }}][stock]" value="{{ $row['stock'] ?? '' }}" inputmode="numeric" placeholder="Stock">
                         </div>
                     @endforeach
                 </div>
@@ -114,6 +118,36 @@
                     <x-icon name="plus" :size="18" /> Ajouter une ligne
                 </button>
                 <p class="help">Pour retirer un choix, videz son nom.</p>
+            </div>
+        </details>
+
+        {{-- Prix de gros : le nombre se compte sur tout le produit, tailles mélangées. --}}
+        <details class="card mb-4" @if ($hasBulk) open @endif>
+            <summary class="flex min-h-tap cursor-pointer items-center gap-2 p-4 font-semibold">
+                <x-icon name="plus" :size="18" /> Prix de gros
+            </summary>
+            <div class="border-t border-border p-4">
+                <p class="help mt-0 mb-3">Le prix baisse tout seul quand le client en prend plusieurs, même en tailles ou couleurs mélangées.</p>
+                <div class="space-y-3">
+                    @foreach ($bulkRows as $i => $row)
+                        <div class="grid grid-cols-[5.5rem_1fr] gap-2">
+                            <div>
+                                <label class="{{ $loop->first ? 'label text-sm' : 'sr-only' }}" for="b{{ $i }}-min">À partir de</label>
+                                <input class="input" id="b{{ $i }}-min" name="bulk[{{ $i }}][min]" value="{{ $row['min'] ?? '' }}" inputmode="numeric" placeholder="{{ [6, 12, 50][$i] ?? '' }}">
+                            </div>
+                            <div>
+                                <label class="{{ $loop->first ? 'label text-sm' : 'sr-only' }}" for="b{{ $i }}-price">Prix d'une pièce</label>
+                                <div class="input-group">
+                                    <input class="input" id="b{{ $i }}-price" name="bulk[{{ $i }}][price]" value="{{ $row['price'] ?? '' }}" inputmode="numeric">
+                                    <span class="input-addon">GNF</span>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                @error('bulk_rows')<p class="error">{{ $message }}</p>@enderror
+                @error('bulk_rows.*')<p class="error">{{ $message }}</p>@enderror
+                <p class="help">Pour retirer un prix de gros, videz sa ligne. Un code promo s'ajoute au prix de gros.</p>
             </div>
         </details>
 

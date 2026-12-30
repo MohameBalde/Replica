@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Models\StockMovement;
 use App\Models\Store;
+use App\Services\Catalog;
 use App\Services\ImageProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,14 +26,24 @@ class ProductController extends Controller
 {
     public const MAX_PHOTOS = 10;
 
-    public const MAX_VARIANTS = 30;
-
     public function index(Request $request): View
     {
         $store = $this->currentStore($request);
+        $all = $store->products()->with('variants', 'category', 'firstImage')->orderBy('position')->orderByDesc('id')->get();
+
+        // Recherche et « Sans photo » : surtout après l'import d'une longue liste.
+        $search = is_string($request->query('q')) ? (string) Str::squish(mb_substr($request->query('q'), 0, 80)) : '';
+        $words = array_filter(explode(' ', Str::lower(Str::ascii($search))));
+        $noPhoto = $request->query('photo') === 'sans';
 
         return view('admin.products.index', [
-            'products' => $store->products()->with('variants', 'category', 'firstImage')->orderBy('position')->orderByDesc('id')->get(),
+            'total' => $all->count(),
+            'withoutPhoto' => $all->whereNull('firstImage')->count(),
+            'search' => $search,
+            'noPhoto' => $noPhoto,
+            'products' => $all
+                ->when($noPhoto, fn ($p) => $p->whereNull('firstImage'))
+                ->when($words, fn ($p) => $p->filter(fn ($x) => Str::containsAll(Str::lower(Str::ascii($x->name.' '.$x->category?->name)), $words))),
         ]);
     }
 
@@ -59,15 +69,16 @@ class ProductController extends Controller
 
         $product = DB::transaction(function () use ($store, $data) {
             $product = $store->products()->create([
-                'category_id' => $this->categoryId($store, $data['category'] ?? null),
+                'category_id' => Catalog::categoryId($store, $data['category'] ?? null),
                 'name' => $data['name'],
-                'slug' => $this->uniqueSlug($store, $data['name']),
+                'slug' => Catalog::uniqueSlug($store, $data['name']),
                 'description' => $data['description'] ?? null,
                 'is_visible' => true,
                 'track_stock' => $data['track_stock'],
                 'addons' => $data['addons'],
+                'bulk_prices' => $data['bulk_prices'],
             ]);
-            $this->syncVariants($store, $product, $data['variants']);
+            Catalog::syncVariants($store, $product, $data['variants']);
 
             return $product;
         });
@@ -95,14 +106,15 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($store, $model, $data, $request) {
             $model->update([
-                'category_id' => $this->categoryId($store, $data['category'] ?? null),
+                'category_id' => Catalog::categoryId($store, $data['category'] ?? null),
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'is_visible' => $request->boolean('is_visible'),
                 'track_stock' => $data['track_stock'],
                 'addons' => $data['addons'],
+                'bulk_prices' => $data['bulk_prices'],
             ]);
-            $this->syncVariants($store, $model, $data['variants']);
+            Catalog::syncVariants($store, $model, $data['variants']);
         });
 
         // Photos retirées : supprimées du disque aussi.
@@ -120,7 +132,8 @@ class ProductController extends Controller
     /**
      * @return array{name:string, category:?string, description:?string, track_stock:bool,
      *               variants: list<array{id:?int, name:string, price:int, stock:?int}>,
-     *               addons: ?list<array{key:string, name:string, price:int, text:?string}>}
+     *               addons: ?list<array{key:string, name:string, price:int, text:?string}>,
+     *               bulk_prices: ?list<array{min:int, price:int}>}
      */
     private function validated(Request $request, ?Product $product = null): array
     {
@@ -147,11 +160,19 @@ class ProductController extends Controller
             ])
             ->values();
 
+        // Prix de gros : une ligne vide est ignorée.
+        $bulkRows = collect($request->input('bulk', []))
+            ->filter(fn ($r) => is_array($r))
+            ->map(fn ($r) => ['min' => $digits($r['min'] ?? null), 'price' => $digits($r['price'] ?? null)])
+            ->filter(fn ($r) => $r['min'] !== null || $r['price'] !== null)
+            ->values();
+
         $request->merge([
             'price' => $digits($request->input('price')),
             'stock' => $digits($request->input('stock')),
             'variant_rows' => $rows->all(),
             'addon_rows' => $addonRows->all(),
+            'bulk_rows' => $bulkRows->all(),
         ]);
 
         $existingPhotos = $product ? $product->images->whereNotIn('id', (array) $request->input('remove_images', []))->count() : 0;
@@ -162,7 +183,7 @@ class ProductController extends Controller
             'stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'category' => ['nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'variant_rows' => ['array', 'max:'.self::MAX_VARIANTS],
+            'variant_rows' => ['array', 'max:'.Product::MAX_VARIANTS],
             'variant_rows.*.name' => ['required', 'string', 'max:80', 'distinct:ignore_case'],
             'variant_rows.*.price' => ['nullable', 'integer', 'min:1', 'max:10000000000'],
             'variant_rows.*.stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -170,6 +191,9 @@ class ProductController extends Controller
             'addon_rows.*.name' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
             'addon_rows.*.price' => ['integer', 'min:0', 'max:10000000'],
             'addon_rows.*.text' => ['nullable', 'string', 'max:60'],
+            'bulk_rows' => ['array', 'max:'.Product::MAX_BULK],
+            'bulk_rows.*.min' => ['required', 'integer', 'min:2', 'max:'.Product::BULK_MAX_QUANTITY],
+            'bulk_rows.*.price' => ['required', 'integer', 'min:1', 'max:10000000000'],
             'photos' => ['array', 'max:'.max(0, self::MAX_PHOTOS - $existingPhotos)],
             'photos.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
         ], [
@@ -181,6 +205,10 @@ class ProductController extends Controller
             'addon_rows.*.name.max' => 'Nom du supplément : 60 caractères maximum.',
             'addon_rows.*.price.max' => 'Prix du supplément trop élevé.',
             'addon_rows.*.text.max' => 'Texte demandé : 60 caractères maximum.',
+            'bulk_rows.*.min.required' => 'Prix de gros : indiquez à partir de combien de pièces.',
+            'bulk_rows.*.min.min' => 'Prix de gros : à partir de 2 pièces au moins.',
+            'bulk_rows.*.min.max' => 'Prix de gros : à partir de '.Product::BULK_MAX_QUANTITY.' pièces au plus.',
+            'bulk_rows.*.price.required' => 'Prix de gros : indiquez le prix d\'une pièce.',
             'photos.max' => 'Maximum '.self::MAX_PHOTOS.' photos par produit.',
             'photos.*.image' => 'Ce fichier n\'est pas une photo.',
             'photos.*.mimes' => 'Photo en JPG, PNG ou WebP seulement.',
@@ -196,6 +224,11 @@ class ProductController extends Controller
                 'price' => (int) ($r['price'] ?? $data['price']),
                 'stock' => $r['stock'],
             ])->all();
+        }
+
+        $bulk = $bulkRows->map(fn ($r) => ['min' => (int) $r['min'], 'price' => (int) $r['price']])->sortBy('min')->values()->all();
+        if ($problem = Product::bulkProblem($bulk, array_column($variants, 'price'))) {
+            throw ValidationException::withMessages(['bulk_rows' => $problem]);
         }
 
         // On suit le stock dès qu'une quantité est renseignée ; les lignes vides valent alors 0.
@@ -219,36 +252,7 @@ class ProductController extends Controller
         })->all();
 
         return ['name' => $data['name'], 'category' => $data['category'] ?? null, 'description' => $data['description'] ?? null,
-            'track_stock' => $track, 'variants' => $variants, 'addons' => $addons ?: null];
-    }
-
-    /** Crée, met à jour ou retire les variantes, et journalise les changements de stock. */
-    private function syncVariants(Store $store, Product $product, array $rows): void
-    {
-        $existing = $product->variants()->get()->keyBy('id');
-        $kept = [];
-
-        foreach (array_values($rows) as $position => $row) {
-            $variant = $row['id'] ? $existing->get($row['id']) : null;
-            if ($row['id'] && ! $variant) {
-                throw ValidationException::withMessages(['variants' => 'Une variante a été modifiée ailleurs. Rechargez la page.']);
-            }
-
-            $before = $variant?->stock;
-            $attrs = ['name' => $row['name'], 'price' => $row['price'], 'stock' => $row['stock'], 'position' => $position];
-            $variant ? $variant->update($attrs) : ($variant = $product->variants()->create($attrs));
-            $kept[] = $variant->id;
-
-            $delta = (int) $row['stock'] - (int) $before;
-            if ($row['stock'] !== null && $delta !== 0) {
-                StockMovement::create([
-                    'store_id' => $store->id, 'variant_id' => $variant->id,
-                    'delta' => $delta, 'reason' => $before === null ? 'restock' : 'adjust', 'author' => auth()->user()?->name,
-                ]);
-            }
-        }
-
-        $product->variants()->whereNotIn('id', $kept)->delete();
+            'track_stock' => $track, 'variants' => $variants, 'addons' => $addons ?: null, 'bulk_prices' => $bulk ?: null];
     }
 
     private function storePhotos(Request $request, Store $store, Product $product, ImageProcessor $images): void
@@ -258,31 +262,6 @@ class ProductController extends Controller
             $stored = $images->storeProductPhoto($file, 'stores/'.$store->id.'/products');
             $product->images()->create($stored + ['position' => ++$position]);
         }
-    }
-
-    private function categoryId(Store $store, ?string $name): ?int
-    {
-        $name = trim((string) $name);
-        if ($name === '') {
-            return null;
-        }
-
-        return $store->categories()->firstOrCreate(
-            ['name' => $name],
-            ['position' => (int) $store->categories()->max('position') + 1],
-        )->id;
-    }
-
-    private function uniqueSlug(Store $store, string $name): string
-    {
-        $base = Str::slug($name) ?: 'produit';
-        $slug = $base;
-        $i = 2;
-        while ($store->products()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$i++;
-        }
-
-        return $slug;
     }
 
     private function limitMessage(Request $request): string

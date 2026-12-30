@@ -15,6 +15,7 @@
         $selected = $product->variants->first(fn ($v) => $v->id === (int) old('variant_id') && $v->isAvailable()) ?? $available;
         $multi = $product->variants->count() > 1;
         $addons = $product->addonList();
+        $bulk = $product->bulkList();
     @endphp
 
     {{-- Ordinateur : photos à gauche, choix et bouton à droite. --}}
@@ -42,7 +43,21 @@
         @csrf
         <div class="p-4 lg:p-0">
             <h1 class="text-xl font-bold lg:text-display">{{ $product->name }}</h1>
-            <p class="price mt-1 text-lg" id="price">{{ gnf($selected->price) }}</p>
+            <p class="price mt-1 text-lg" id="price">{{ gnf($product->unitPrice($selected, $inCart + 1)) }}</p>
+
+            @if ($bulk)
+                {{-- Prix de gros : ce qui est déjà dans le panier compte aussi. --}}
+                <div class="mt-3 rounded-md bg-surface p-3" id="bulk">
+                    <p class="font-semibold">Prix de gros{{ $multi ? ', choix mélangés' : '' }}</p>
+                    <ul class="mt-1">
+                        @foreach ($bulk as $tier)
+                            <li class="flex justify-between gap-3 rounded-md py-1 data-on:bg-success-soft data-on:px-2 data-on:font-semibold data-on:text-on-success-soft" data-min="{{ $tier['min'] }}" data-bulk-price="{{ $tier['price'] }}">
+                                <span class="whitespace-nowrap">Dès {{ $tier['min'] }}</span><span class="whitespace-nowrap">{{ gnf($tier['price']) }} la pièce</span></li>
+                        @endforeach
+                    </ul>
+                    @if ($inCart)<p class="mt-1 text-sm text-text-muted">Déjà {{ $inCart }} dans votre panier.</p>@endif
+                </div>
+            @endif
 
             @if ($multi)
                 <fieldset class="mt-4">
@@ -124,8 +139,8 @@
     </form>
     </div>
 
-    @if ($multi || $addons->isNotEmpty())
-        {{-- Prix affiché = choix + suppléments cochés. Sans JavaScript, tout reste visible et le panier fait le calcul. --}}
+    @if ($multi || $addons->isNotEmpty() || $bulk)
+        {{-- Prix affiché = choix (ou prix de gros selon la quantité) + suppléments cochés. Sans JavaScript, tout reste visible et le panier fait le calcul. --}}
         <script>
             (() => {
                 const form = document.getElementById('add-form');
@@ -134,6 +149,11 @@
                 function refresh() {
                     const v = form.querySelector('[name=variant_id]:checked');
                     let total = v ? Number(v.dataset.price) : base;
+                    const qty = document.getElementById('quantity');
+                    const count = {{ $inCart }} + (qty ? Math.max(1, Number(qty.value) || 1) : 1);
+                    let tier = null;
+                    document.querySelectorAll('#bulk [data-min]').forEach(li => { delete li.dataset.on; if (count >= Number(li.dataset.min)) tier = li; });
+                    if (tier && Number(tier.dataset.bulkPrice) < total) { tier.dataset.on = ''; total = Number(tier.dataset.bulkPrice); }
                     form.querySelectorAll('[data-addon-price]').forEach(box => {
                         if (box.checked) total += Number(box.dataset.addonPrice);
                         const text = box.getAttribute('aria-controls') && document.getElementById(box.getAttribute('aria-controls'));
@@ -153,6 +173,7 @@
                         if (e.target.checked && e.target.getAttribute('aria-controls')) document.getElementById(e.target.getAttribute('aria-controls')).querySelector('input').focus();
                     }
                 });
+                document.getElementById('quantity')?.addEventListener('input', refresh);
                 refresh();
             })();
         </script>

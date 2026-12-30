@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Store;
 use App\Models\Variant;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 class Cart
 {
-    public const MAX_QUANTITY = 99;
+    public const MAX_QUANTITY = 999;
 
     public const MAX_LINES = 30;
 
@@ -107,6 +108,12 @@ class Cart
         return (int) collect($this->raw())->where('variant', $variantId)->sum('qty');
     }
 
+    /** Quantité de ce produit dans tout le panier, tous choix confondus : c'est elle qui donne droit au prix de gros. */
+    public function quantityOfProduct(Product $product): int
+    {
+        return (int) collect($this->raw())->whereIn('variant', $product->variants->modelKeys())->sum('qty');
+    }
+
     public function clear(): void
     {
         session()->forget($this->key());
@@ -117,10 +124,11 @@ class Cart
      * cette boutique et sur les produits visibles. Les prix (variante et
      * suppléments) viennent toujours de la base, jamais de la session ; un
      * supplément retiré par le commerçant (ou dont le texte demandé manque)
-     * disparaît de la ligne.
+     * disparaît de la ligne. Le prix de gros dépend du nombre de pièces du même
+     * produit dans tout le panier, tous choix confondus.
      *
      * @return Collection<int, array{key: string, variant: Variant, quantity: int,
-     *     addons: list<array{key:string, name:string, price:int, text:?string}>, unit_price: int, line_total: int}>
+     *     addons: list<array{key:string, name:string, price:int, text:?string}>, unit_price: int, line_total: int, bulk: bool, next_bulk: ?array{min:int, price:int}, product_quantity: int}>
      */
     public function lines(): Collection
     {
@@ -129,15 +137,17 @@ class Cart
             return collect();
         }
 
-        $variants = Variant::with('product.firstImage')
+        $variants = Variant::with('product.firstImage', 'product.variants')
             ->whereIn('id', array_unique(array_column($raw, 'variant')))
             ->whereHas('product', fn ($q) => $q->where('store_id', $this->store->id)->where('is_visible', true))
             ->get()
             ->keyBy('id');
 
-        return collect($raw)
-            ->filter(fn ($line) => $variants->has($line['variant']))
-            ->map(function ($line, $key) use ($variants) {
+        $lines = collect($raw)->filter(fn ($line) => $variants->has($line['variant']));
+        $perProduct = $lines->groupBy(fn ($line) => $variants[$line['variant']]->product_id)->map(fn ($g) => (int) $g->sum('qty'));
+
+        return $lines
+            ->map(function ($line, $key) use ($variants, $perProduct) {
                 $variant = $variants[$line['variant']];
                 $offered = $variant->product->addonList();
                 // Un supplément retiré, ou qui demande maintenant un texte que le client n'a pas donné, sort de la ligne (avec son prix).
@@ -150,7 +160,9 @@ class Cart
                         'text' => $offered[$addonKey]['text'] !== null && $text !== '' ? $text : null,
                     ])
                     ->values()->all();
-                $unit = $variant->price + (int) array_sum(array_column($addons, 'price'));
+                $count = $perProduct[$variant->product_id];
+                $price = $variant->product->unitPrice($variant, $count);
+                $unit = $price + (int) array_sum(array_column($addons, 'price'));
 
                 return [
                     'key' => (string) $key,
@@ -159,6 +171,9 @@ class Cart
                     'addons' => $addons,
                     'unit_price' => $unit,
                     'line_total' => $unit * $line['qty'],
+                    'bulk' => $price < $variant->price,
+                    'next_bulk' => $variant->product->nextBulk($variant, $count),
+                    'product_quantity' => $count,
                 ];
             })
             ->values();
