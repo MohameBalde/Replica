@@ -16,7 +16,9 @@ Le client choisit un jour et un créneau ; le commerçant voit chaque matin ce q
 
 Une boutique colle sa liste de produits, vérifie, et tout est en ligne. Elle change ses prix d'un coup avec Excel. Le prix de gros baisse tout seul dans le panier.
 
-## Recommandation : ouvrir l'IA, puis les vidéos démo
+## Recommandation : ouvrir l'IA, puis montrer la vidéo vendeur
+
+Les 3 vidéos démo (client, vendeur, administration) sont prêtes depuis le 31 décembre : `replica/demos/`.
 
 ## Plan daté
 
@@ -24,7 +26,7 @@ Une boutique colle sa liste de produits, vérifie, et tout est en ligne. Elle ch
 | --- | --- | --- |
 | **28 déc. → 3 janv.** | Ouvrir l'IA (30 min) ; inviter un vendeur dans une boutique Pro ; essayer sur téléphone codes promo, avis et fiche livreur | IA ouverte, modèle choisi |
 | **4 → 10 janv.** | Appeler 5 commerçants de la bêta : ce qui bloque, ce qui manque, prêts à payer ? | ordre des travaux confirmé |
-| **11 → 24 janv.** | 3 vidéos démo : client, vendeur, administration (au plus tard) | de quoi montrer Wanllan en une minute |
+| **11 → 24 janv.** | Montrer la vidéo vendeur à 10 commerçants, en personne ou sur WhatsApp ; la publier sur TikTok et en statut | au moins 3 nouvelles boutiques ouvertes |
 | **25 janv. → 7 févr.** | Ce que les 5 commerçants ont demandé ; ouvrir la boutique familiale et celle de Nimaga avec l'import | 2 vraies boutiques complètes |
 | **8 → 14 févr.** | Marge pour les corrections | rien d'urgent avant le mémoire |
 | **15 févr. → 30 avril** | Pause : mémoire et soutenance. Seulement les pannes et 1 nouveau commerçant par semaine | diplôme |
