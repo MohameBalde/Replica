@@ -1,0 +1,38 @@
+{
+ "client": [
+  {"id":"c1","say":"Commander avec Ouallane, c'est tout simple. Suivez-moi !","title":"Commander, c'est simple","sub":"Côté client"},
+  {"id":"c2","say":"Vous ouvrez le lien de la boutique. Les photos, les prix : tout est là, et il n'y a rien à installer.","title":"Ouvrez le lien","sub":"Rien à installer"},
+  {"id":"c3","say":"Choisissez votre article, votre pointure, et la quantité. Et quand la boutique fait des prix de gros, le prix baisse tout seul.","title":"Choisissez","sub":"Le prix de gros s'applique tout seul"},
+  {"id":"c4","say":"Votre panier est prêt. Vous avez un code promo ? C'est le moment. Puis, commandez.","title":"Vérifiez le panier","sub":"Avec un code promo si vous en avez un"},
+  {"id":"c5","say":"Votre nom, votre numéro, votre quartier, et c'est tout. Pas de compte à créer.","title":"Vos coordonnées","sub":"Pas de compte à créer"},
+  {"id":"c6","say":"Vous choisissez aussi le jour et l'heure de livraison qui vous arrangent.","title":"Le jour et l'heure","sub":"Ceux qui vous arrangent"},
+  {"id":"c7","say":"Et vous payez à votre façon : par Orange Money, par MTN, ou à la livraison, selon la boutique.","title":"Payez à votre façon","sub":"Orange Money, MTN ou à la livraison"},
+  {"id":"c8","say":"Dernier geste, le plus important : envoyez la commande sur WhatsApp. Le message est déjà écrit, il suffit d'appuyer.","title":"Envoyez sur WhatsApp","sub":"Le message est déjà écrit"},
+  {"id":"c9","say":"Ensuite, vous suivez votre commande avec le même lien, jusqu'à la livraison.","title":"Suivez la commande","sub":"Jusqu'à la livraison"},
+  {"id":"c10","say":"Et voilà, c'est commandé ! À bientôt sur Ouallane.","title":"C'est commandé !","sub":"wanllan.com"}
+ ],
+ "vendeur": [
+  {"id":"v1","say":"Vous vendez sur WhatsApp ? Regardez ce que votre téléphone peut faire avec Ouallane.","title":"Votre boutique sur WhatsApp","sub":"Côté vendeur"},
+  {"id":"v2","say":"Vous avez déjà une liste de produits ? Collez-la, vérifiez, et votre boutique se remplit toute seule.","title":"Collez votre liste","sub":"Tous vos produits en une fois"},
+  {"id":"v3","say":"Ajoutez vos photos, vos tailles, votre stock, et même vos prix de gros.","title":"Complétez vos fiches","sub":"Photos, tailles, stock, prix de gros"},
+  {"id":"v4","say":"Partagez votre lien sur TikTok, Facebook ou WhatsApp. L'image pour votre statut est déjà prête.","title":"Partagez","sub":"L'image pour le statut est prête"},
+  {"id":"v5","say":"Un client commande ? Vous êtes prévenu tout de suite.","title":"Nouvelle commande !","sub":"Vous êtes prévenu tout de suite"},
+  {"id":"v6","say":"Sur l'accueil, vous voyez ce qu'il faut faire maintenant : les paiements à vérifier, les livraisons du jour.","title":"À faire maintenant","sub":"Paiements à vérifier, livraisons du jour"},
+  {"id":"v7","say":"Dans chaque commande, tout est clair : les articles, l'adresse, le point de repère. Et pour répondre au client, le message est déjà écrit.","title":"Tout est clair","sub":"Le message au client est déjà écrit"},
+  {"id":"v8","say":"Votre livreur reçoit sa course sur son téléphone, avec le montant à encaisser.","title":"Le livreur a sa fiche","sub":"Adresse, client, montant à encaisser"},
+  {"id":"v9","say":"Vous avez un vendeur avec vous ? Avec la formule Pro, il a son propre accès, sans voir vos chiffres.","title":"Vos employés","sub":"Leur propre accès, sans vos chiffres (Pro)"},
+  {"id":"v10","say":"Votre argent arrive directement chez vous, et vous commencez gratuitement. Créez votre boutique sur ouallane point com !","title":"Commencez gratuitement","sub":"wanllan.com"}
+ ],
+ "administration": [
+  {"id":"a1","say":"Côté administration, tout Ouallane tient dans un seul écran : Gestion.","title":"L'espace Gestion","sub":"Côté administration"},
+  {"id":"a2","say":"Combien de boutiques, combien d'abonnées, combien encaissé ce mois-ci : vous le savez d'un coup d'œil.","title":"Tout d'un coup d'œil","sub":"Boutiques, abonnées, encaissements"},
+  {"id":"a3","say":"Pour trouver une boutique, tapez son nom ou son numéro.","title":"Trouvez une boutique","sub":"Par nom, lien ou numéro"},
+  {"id":"a4","say":"Un commerçant a payé ? Choisissez la formule, la durée, notez le numéro de transaction, et son abonnement est prolongé.","title":"Enregistrez le paiement","sub":"Formule, durée, n° de transaction"},
+  {"id":"a5","say":"Le message de confirmation est prêt. Un appui, et il part sur WhatsApp.","title":"Confirmez","sub":"Un appui, sur WhatsApp"},
+  {"id":"a6","say":"Un abonnement se termine bientôt ? Filtrez, ouvrez, relancez.","title":"Relancez à temps","sub":"Le filtre « À relancer »"},
+  {"id":"a7","say":"Un commerçant a oublié son mot de passe ? Créez un lien. Il marche une seule fois, pendant une heure.","title":"Mot de passe oublié","sub":"Un lien, une heure, une seule fois"},
+  {"id":"a8","say":"En cas d'abus, vous suspendez la boutique. Rien n'est effacé, et vous pouvez la réactiver à tout moment.","title":"Suspendez en cas d'abus","sub":"Rien n'est effacé"},
+  {"id":"a9","say":"Et chaque action est notée : qui a fait quoi, et quand.","title":"Tout est noté","sub":"Qui a fait quoi, et quand"},
+  {"id":"a10","say":"Ouallane : simple à vendre, et simple à gérer.","title":"Simple à gérer","sub":"wanllan.com"}
+ ]
+}
