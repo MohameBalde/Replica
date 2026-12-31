@@ -52,7 +52,7 @@ let cur = null; const texFor = async u => { let t = texts.get(u); if (!t) { cons
 window.frame = async f => { const t = f / 30; drawBg(t); let k = plan.scenes.findIndex(s => t < s.t0 + s.len); if (k < 0) k = plan.scenes.length - 1; const s = plan.scenes[k], u = t - s.t0, N = plan.scenes.length, first = k === 0, last = k === N - 1;
   // image du film à cet instant (le film attend ou accélère selon la voix)
   const ft = cl((u - s.lead) * s.speed, 0, s.dur - 1e-3); let acc = 0, img = s.frames[s.frames.length - 1][0]; for (const [n, d] of s.frames) { acc += d / 30; if (ft < acc) { img = n; break; } } mat.map = await texFor(`film/${who}/${s.id}/${img}`); mat.needsUpdate = true;
-  const a = POSE[(k + N - 1) % N], b = last ? [0, 0, 0] : POSE[k % 9], m = E.io(pr(u, 0, .9)); const wob = Math.sin(t * .9) * .035;
+  const a = POSE[(k + 8) % 9], b = last ? [0, 0, 0] : POSE[k % 9], m = E.io(pr(u, 0, .9)); const wob = Math.sin(t * .9) * .035;
   let ry = (first ? b[0] : mix(a[0], b[0], m)) + wob, rx = (first ? b[1] : mix(a[1], b[1], m)) + Math.sin(t * .7) * .015, rz = (first ? b[2] : mix(a[2], b[2], m)); let y = -.72 + Math.sin(t * 1.1) * .03, x = 0, z = 0, sc = .915;
   const calm = s.pops.some(p => ft >= p.t - .2 && ft < p.t + p.dur) ? 1 : 0; void calm;
   if (first) { const e = E.out(pr(u, s.intro, 1.1)); y = mix(-9, y, e); ry += mix(2.6, 0, e); } if (last) { const e = E.io(pr(u, .5, 1)); y = mix(y, -7.6, e); ry += e * 1.2; }

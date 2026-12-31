@@ -2,11 +2,11 @@
 
 Trois vidéos verticales 1080 × 1920, 30 images par seconde, prêtes pour WhatsApp, TikTok et Facebook.
 
-| Vidéo | Pour qui | À publier ? |
+| Vidéo (durée) | Pour qui | À publier ? |
 | --- | --- | --- |
-| `wanllan-client.mp4` | Les clients : comment commander | Oui |
-| `wanllan-vendeur.mp4` | Les commerçants : comment vendre | Oui, c'est la vidéo de prospection |
-| `wanllan-administration.mp4` | L'équipe : l'espace Gestion | Non, usage interne |
+| `wanllan-client.mp4` (69 s) | Les clients : comment commander | Oui |
+| `wanllan-vendeur.mp4` (74 s) | Les commerçants : comment vendre | Oui, c'est la vidéo de prospection |
+| `wanllan-administration.mp4` (65 s) | L'équipe : l'espace Gestion | Non, usage interne |
 
 ## Ce qu'on voit
 
@@ -26,4 +26,4 @@ Dans `source/`, avec le site lancé sur la base de démonstration (port 8140) :
 1. `textes.json` : le texte dit par la voix (« Ouallane » se lit Wanllan), les titres, les sous-titres.
 2. `dire.py` : fabrique la voix (environ 1 minute par phrase sans carte graphique) ; `controle.py` la vérifie par transcription.
 3. `tournage.mjs` (avec `rec.mjs`) : filme les écrans.
-4. `plan.py` puis `monter.sh client` : la voix fixe la durée des scènes, `scene3d.html` dessine le téléphone, `son.py` ajoute la musique.
+4. `plan.py` puis `monter.sh client` : la voix fixe la durée des scènes, `scene3d.html` dessine le téléphone, `son.py` ajoute la musique, `alleger.sh` sort un fichier de moins de 16 Mo ; `ecoute.py` vérifie que la voix reste claire.

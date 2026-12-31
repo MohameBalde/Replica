@@ -7,6 +7,7 @@
   {"id":"c5","say":"Votre nom, votre numéro, votre quartier, et c'est tout. Pas de compte à créer.","title":"Vos coordonnées","sub":"Pas de compte à créer"},
   {"id":"c6","say":"Vous choisissez aussi le jour et l'heure de livraison qui vous arrangent.","title":"Le jour et l'heure","sub":"Ceux qui vous arrangent"},
   {"id":"c7","say":"Et vous payez à votre façon : par Orange Money, par MTN, ou à la livraison, selon la boutique.","title":"Payez à votre façon","sub":"Orange Money, MTN ou à la livraison"},
+  {"id":"c11","say":"Vous avez payé par Orange Money ? Ajoutez votre capture, et recopiez le numéro de transaction.","title":"Prouvez le paiement","sub":"La capture et le n° de transaction"},
   {"id":"c8","say":"Dernier geste, le plus important : envoyez la commande sur WhatsApp. Le message est déjà écrit, il suffit d'appuyer.","title":"Envoyez sur WhatsApp","sub":"Le message est déjà écrit"},
   {"id":"c9","say":"Ensuite, vous suivez votre commande avec le même lien, jusqu'à la livraison.","title":"Suivez la commande","sub":"Jusqu'à la livraison"},
   {"id":"c10","say":"Et voilà, c'est commandé ! À bientôt sur Ouallane.","title":"C'est commandé !","sub":"wanllan.com"}

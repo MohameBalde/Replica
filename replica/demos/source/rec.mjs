@@ -11,7 +11,7 @@ export async function device(browser, h, state) {
   await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*{caret-color:transparent!important;scrollbar-width:none} [data-push],[data-install]{display:none!important}'; document.head.append(s);
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (w.currentNode.data.includes('http://wanllan')) w.currentNode.data = w.currentNode.data.replaceAll('http://wanllan', 'https://wanllan');
     // Le navigateur de tournage n'a pas de traduction : un téléphone réglé en français écrit ceci.
-    for (const f of document.querySelectorAll('input[type=file]')) { const d = document.createElement('div'); d.className = f.className; d.style.cssText = 'display:flex;align-items:center;gap:10px'; d.innerHTML = '<span style="border:1px solid #6b7280;border-radius:8px;padding:9px 12px;font-weight:600;font-size:14px;background:#fff">Choisir un fichier</span><span style="font-size:14px">Aucun fichier choisi</span>'; f.style.display = 'none'; f.after(d); } }));
+    for (const f of document.querySelectorAll('input[type=file]')) { const d = document.createElement('div'); d.className = f.className; d.style.cssText = 'display:flex;align-items:center;gap:10px'; d.innerHTML = '<span style="border:1px solid #6b7280;border-radius:8px;padding:9px 12px;font-weight:600;font-size:14px;background:#fff">Choisir un fichier</span><span style="font-size:14px">Aucun fichier choisi</span>'; f.style.display = 'none'; f.after(d); f.addEventListener('change', () => { if (f.files[0]) d.lastChild.textContent = f.files[0].name; }); } }));
   return p;
 }
 export async function login(browser, phone) {
