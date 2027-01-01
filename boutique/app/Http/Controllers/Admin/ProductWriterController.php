@@ -4,14 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\AiUnavailable;
 use App\Http\Controllers\Controller;
+use App\Rules\Photo;
 use App\Services\ImageProcessor;
 use App\Services\ProductWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
-/** « Écrire ma fiche avec l'IA » (formule Pro) : propose des textes, n'enregistre rien. */
+/** « Remplir ma fiche avec l'IA » (formule Pro) : propose des textes, n'enregistre rien. */
 class ProductWriterController extends Controller
 {
     public function __invoke(Request $request, ProductWriter $writer, ImageProcessor $images): JsonResponse
@@ -20,32 +20,29 @@ class ProductWriterController extends Controller
         abort_unless($store->canUseAi(), 403);
 
         $data = $request->validate([
-            'photo' => ['required_without:product', 'image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
-            'product' => ['nullable', 'integer'],
+            'photos' => ['required', 'array', 'max:'.ProductWriter::MAX_PHOTOS],
+            'photos.*' => Photo::rules(),
             'name' => ['nullable', 'string', 'max:150'],
             'category' => ['nullable', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'previous' => ['nullable', 'string', 'max:1500'],
         ], [
-            'photo.required_without' => 'Choisissez d\'abord une photo du produit.',
-            'photo.*' => 'Photo en JPG, PNG ou WebP, 8 Mo maximum.',
+            'photos.required' => 'Ajoutez d\'abord une photo du produit.',
+            'photos.*.mimes' => 'Photo en JPG, PNG ou WebP seulement.',
+            'photos.*.max' => 'Photo trop lourde (8 Mo maximum).',
         ]);
 
-        $source = $request->file('photo');
-        if (! $source) {
-            $path = $store->products()->findOrFail($data['product'])->images()->orderBy('position')->first()?->path;
-            $source = $path ? Storage::disk('public')->get($path) : null;
-        }
         try {
-            $jpeg = $images->jpeg($source ?? '');
+            $jpegs = array_map(fn ($photo) => $images->jpeg($photo), array_values($data['photos']));
         } catch (RuntimeException) {
-            return response()->json(['message' => $source ? 'Cette photo est illisible. Essayez-en une autre.' : 'Choisissez d\'abord une photo du produit.'], 422);
+            return response()->json(['message' => 'Cette photo est illisible. Essayez-en une autre.'], 422);
         }
 
         $notes = collect(['Nom' => $data['name'] ?? null, 'Catégorie' => $data['category'] ?? null, 'Description' => $data['description'] ?? null])
             ->filter()->map(fn ($value, $label) => "$label : $value")->implode("\n");
 
         try {
-            $text = $writer->write($store, $jpeg, $notes);
+            $text = $writer->write($store, $jpegs, $notes, previous: $data['previous'] ?? '');
         } catch (AiUnavailable $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

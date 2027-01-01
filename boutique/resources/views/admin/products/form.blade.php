@@ -24,36 +24,28 @@
 @endphp
 <x-layouts.admin :title="$editing ? 'Modifier le produit' : 'Nouveau produit'" :back="route('admin.products.index')">
     <form method="POST" action="{{ $editing ? route('admin.products.update', $product->id) : route('admin.products.store') }}"
-          enctype="multipart/form-data" class="p-4" novalidate onsubmit="this.querySelector('[type=submit]').disabled = true">
+          enctype="multipart/form-data" class="p-4" novalidate data-garder data-produit>
         @csrf
-        @if ($editing) @method('PUT') @endif
+        @if ($editing) @method('PUT') @else <input type="hidden" name="form_key" value="{{ old('form_key', Str::uuid()) }}"> @endif
 
-        {{-- Photos --}}
-        <fieldset class="field">
-            <legend class="label">Photos <span class="font-normal text-text-muted">({{ \App\Http\Controllers\Admin\ProductController::MAX_PHOTOS }} maximum)</span></legend>
-            @if ($photoCount)
-                <ul class="mb-3 grid grid-cols-4 gap-2">
-                    @foreach ($product->images as $image)
-                        <li class="relative">
-                            <img src="{{ asset('storage/'.$image->thumb_path) }}" alt="Photo {{ $loop->iteration }} de {{ $product->name }}" class="aspect-square w-full rounded-md object-cover">
-                            <label class="mt-1 flex items-center gap-1 text-xs text-danger">
-                                <input type="checkbox" name="remove_images[]" value="{{ $image->id }}" class="accent-danger"> Retirer
-                            </label>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-            @if ($photoCount < \App\Http\Controllers\Admin\ProductController::MAX_PHOTOS)
-                <label class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border-input bg-surface p-4 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
-                    <x-icon name="plus" />
-                    <span class="font-semibold">Ajouter des photos</span>
-                    <span class="text-sm text-text-muted" id="photos-help">JPG ou PNG, 8 Mo max. Compressées automatiquement.</span>
-                    <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" aria-describedby="photos-help"
-                           onchange="this.closest('label').querySelector('#photos-help').textContent = this.files.length + ' photo(s) choisie(s)'">
-                </label>
-            @endif
-            @error('photos')<p class="error">{{ $message }}</p>@enderror
-            @error('photos.*')<p class="error">{{ $message }}</p>@enderror
+        {{-- Photos : aperçu, ordre et allègement dans resources/js/produit.js. Sans JavaScript : cases « Retirer » et envoi direct. --}}
+        @php $maxPhotos = \App\Http\Controllers\Admin\ProductController::MAX_PHOTOS; @endphp
+        <fieldset class="field" data-photos data-max="{{ $maxPhotos }}">
+            <legend class="label">Photos <span class="font-normal text-text-muted">({{ $maxPhotos }} maximum)</span></legend>
+            <ul class="mb-3 grid grid-cols-3 gap-3 lg:grid-cols-6" data-photo-list @if (! $photoCount) hidden @endif>@foreach ($editing ? $product->images : [] as $image)<li class="relative" data-id="{{ $image->id }}">
+                    <img src="{{ asset('storage/'.$image->thumb_path) }}" alt="Photo {{ $loop->iteration }} de {{ $product->name }}" class="aspect-square w-full rounded-md object-cover">
+                    <label class="mt-1 flex items-center gap-1 text-xs text-danger">
+                        <input type="checkbox" name="remove_images[]" value="{{ $image->id }}" class="accent-danger"> Retirer
+                    </label>
+                </li>@endforeach</ul>
+            <label class="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border-input bg-surface p-4 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus" data-photo-add>
+                <x-icon name="plus" />
+                <span class="font-semibold">Ajouter des photos</span>
+                <span class="text-sm text-text-muted" id="photos-help">La première est celle que vos clients voient dans la boutique.</span>
+                <input type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" aria-describedby="photos-help">
+            </label>
+            <p class="mt-2 text-sm font-semibold" data-photo-message role="status"></p>
+            <x-error-for name="photos" />
         </fieldset>
 
         @include('admin.products._ai')
@@ -61,7 +53,7 @@
         <div class="field">
             <label class="label" for="name">Nom du produit</label>
             <input class="input @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $product->name) }}" required maxlength="150" placeholder="Ex. Baskets blanches classiques">
-            @error('name')<p class="error">{{ $message }}</p>@enderror
+            <x-error-for name="name" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -72,11 +64,12 @@
                            value="{{ old('price', $editing ? gnf($product->fromPrice(), false) : '') }}">
                     <span class="input-addon">GNF</span>
                 </div>
-                @error('price')<p class="error">{{ $message }}</p>@enderror
+                <x-error-for name="price" />
             </div>
             <div class="field">
                 <label class="label" for="stock">Stock <span class="font-normal text-text-muted">(facultatif)</span></label>
                 <input class="input @error('stock') is-invalid @enderror" id="stock" name="stock" inputmode="numeric" value="{{ old('stock', $base?->stock) }}" @if ($hasOptions) disabled placeholder="Par choix ↓" @endif>
+                <x-error-for name="stock" />
             </div>
         </div>
         <p class="help -mt-2 mb-4">Stock vide = vous ne comptez pas. Sinon, le produit passe « Épuisé » tout seul.</p>
@@ -102,8 +95,8 @@
                         </div>
                     @endforeach
                 </div>
-                @error('variant_rows')<p class="error">{{ $message }}</p>@enderror
-                @error('variant_rows.*')<p class="error">{{ $message }}</p>@enderror
+                <x-error-for name="variant_rows" />
+                <x-error-for name="variants" />
                 <button type="button" class="btn btn-secondary mt-3" onclick="
                     const rows = document.getElementById('variant-rows');
                     const last = rows.lastElementChild;
@@ -145,8 +138,7 @@
                         </div>
                     @endforeach
                 </div>
-                @error('bulk_rows')<p class="error">{{ $message }}</p>@enderror
-                @error('bulk_rows.*')<p class="error">{{ $message }}</p>@enderror
+                <x-error-for name="bulk_rows" />
                 <p class="help">Pour retirer un prix de gros, videz sa ligne. Un code promo s'ajoute au prix de gros.</p>
             </div>
         </details>
@@ -173,8 +165,7 @@
                         </div>
                     @endforeach
                 </div>
-                @error('addon_rows')<p class="error">{{ $message }}</p>@enderror
-                @error('addon_rows.*')<p class="error">{{ $message }}</p>@enderror
+                <x-error-for name="addon_rows" />
                 <button type="button" class="btn btn-secondary mt-3" onclick="
                     const rows = document.getElementById('addon-rows');
                     if (rows.children.length >= {{ \App\Models\Product::MAX_ADDONS }}) return;
@@ -194,7 +185,8 @@
 
         <div class="field">
             <label class="label" for="category">Catégorie <span class="font-normal text-text-muted">(facultatif)</span></label>
-            <input class="input" id="category" name="category" list="categories" value="{{ old('category', $product->category?->name) }}" placeholder="Ex. Chaussures" maxlength="80">
+            <input class="input" id="category" name="category" list="categories" value="{{ old('category', $product->category?->name ?? $category ?? null) }}" placeholder="Ex. Chaussures" maxlength="80">
+            <x-error-for name="category" />
             <datalist id="categories">
                 @foreach ($categories as $category)<option value="{{ $category->name }}">@endforeach
             </datalist>
@@ -203,6 +195,7 @@
         <div class="field">
             <label class="label" for="description">Description <span class="font-normal text-text-muted">(facultatif)</span></label>
             <textarea class="input" id="description" name="description" rows="4" maxlength="2000">{{ old('description', $product->description) }}</textarea>
+            <x-error-for name="description" />
         </div>
 
         @if ($editing)
@@ -217,6 +210,11 @@
             <p class="help mb-4">Lien direct pour vos pubs : <span class="font-mono break-all">{{ route('shop.product', [$product->store, $product]) }}</span></p>
         @endif
 
+        <p class="error mb-3" data-error="*" role="alert" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">{{ $editing ? 'Enregistrer' : 'Ajouter le produit' }}</button>
+        @unless ($editing)
+            <button class="btn btn-secondary btn-lg mt-3" type="submit" name="again" value="1">Enregistrer et ajouter un autre</button>
+        @endunless
     </form>
+    @vite('resources/js/produit.js')
 </x-layouts.admin>

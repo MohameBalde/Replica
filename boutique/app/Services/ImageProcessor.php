@@ -20,6 +20,9 @@ class ImageProcessor
 
     public const QUALITY = 75;
 
+    /** Plus grand côté gardé en mémoire : au-delà, aucune de nos images n'en a besoin. */
+    private const WORK = 1600;
+
     public const LOGO = 320;
 
     /** Couverture de la vitrine, en 5:2. */
@@ -177,6 +180,13 @@ class ImageProcessor
         $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if (! $image) {
             throw new RuntimeException('Image illisible.');
+        }
+
+        // Réduite avant d'être redressée : une photo de 50 mégapixels n'occupe qu'une fois sa place en mémoire.
+        if (max(imagesx($image), imagesy($image)) > self::WORK) {
+            $small = $this->resize($image, self::WORK);
+            imagedestroy($image);
+            $image = $small;
         }
 
         // Les photos de téléphone sont souvent "couchées" : on applique l'orientation EXIF.

@@ -152,7 +152,7 @@ class Store extends Model
         return Plans::get($this->activePlan())['promos'];
     }
 
-    /** « Écrire ma fiche avec l'IA » : formule Pro, et seulement si une clé est posée sur le serveur. */
+    /** « Remplir ma fiche avec l'IA » : formule Pro, et seulement si une clé est posée sur le serveur. */
     public function canUseAi(): bool
     {
         return AiSettings::enabled() && Plans::get($this->activePlan())['ai'];

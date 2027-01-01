@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\PaymentMethod;
 use App\Models\PaymentProof;
+use App\Rules\Photo;
 use App\Services\ImageProcessor;
 use App\Services\PushNotifier;
 use App\Services\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
 
 class InvoiceController extends Controller
 {
@@ -42,7 +45,7 @@ class InvoiceController extends Controller
         $request->merge(['reference' => mb_strtoupper(preg_replace('/\s+/u', '', (string) $request->input('reference'))) ?: null]);
 
         $data = $request->validate([
-            'proof' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
+            'proof' => ['required', ...Photo::rules()],
             'reference' => $mobileMoney
                 ? ['bail', 'required', 'string', 'min:6', 'max:60', 'regex:/^[A-Z0-9][A-Z0-9.\-\/_]*$/', 'regex:/\d/', 'not_regex:/^(\+?224)?6\d{8}$/']
                 : ['nullable', 'string', 'max:60'],
@@ -51,11 +54,15 @@ class InvoiceController extends Controller
             'reference.not_regex' => 'C\'est un numéro de téléphone. Recopiez le n° de transaction écrit dans le SMS de '.$order->paymentLabel().'.',
             'reference.*' => 'Ce n° de transaction n\'a pas la bonne forme. Recopiez-le exactement comme dans le SMS.',
             'proof.required' => 'Ajoutez la capture de votre paiement.',
-            'proof.image' => 'Ce fichier n\'est pas une image.',
+            'proof.mimes' => 'Image en JPG, PNG ou WebP seulement.',
             'proof.max' => 'Image trop lourde (8 Mo maximum).',
         ]);
 
-        $path = $images->storeSingle($request->file('proof'), 'proofs/'.$order->store_id, PaymentProof::DISK, 1600);
+        try {
+            $path = $images->storeSingle($request->file('proof'), 'proofs/'.$order->store_id, PaymentProof::DISK, 1600);
+        } catch (RuntimeException) {
+            throw ValidationException::withMessages(['proof' => 'Cette image est illisible. Essayez-en une autre.']);
+        }
         $order->paymentProofs()->create(['path' => $path, 'reference' => $data['reference'] ?? null]);
 
         if ($order->payment_status === 'unpaid') {

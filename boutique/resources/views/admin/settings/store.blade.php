@@ -1,7 +1,7 @@
 <x-layouts.admin title="Réglages">
     @include('admin.settings._tabs')
 
-    <form method="POST" action="{{ route('admin.settings.store.update') }}" enctype="multipart/form-data" class="p-4" novalidate>
+    <form method="POST" action="{{ route('admin.settings.store.update') }}" enctype="multipart/form-data" class="p-4" novalidate data-garder>
         @csrf @method('PUT')
 
         <label class="card mb-4 flex items-center gap-3 p-4">
@@ -15,7 +15,7 @@
         <div class="field">
             <label class="label" for="name">Nom de la boutique</label>
             <input class="input @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $store->name) }}" required maxlength="120">
-            @error('name')<p class="error">{{ $message }}</p>@enderror
+            <x-error-for name="name" />
         </div>
 
         <fieldset class="mb-4">
@@ -33,29 +33,18 @@
                         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                             <label class="btn btn-secondary w-auto cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus">
                                 {{ $url ? 'Changer' : 'Choisir une photo' }}
-                                <input type="file" name="{{ $field }}" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="{{ $label }}" aria-describedby="{{ $field }}-help" data-preview="{{ $field }}-preview">
+                                <input type="file" name="{{ $field }}" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-label="{{ $label }}" aria-describedby="{{ $field }}-help" data-photo="{{ $field }}-preview">
                             </label>
                             @if ($url)
                                 <label class="inline-flex min-h-tap items-center gap-2 text-sm"><input type="checkbox" name="remove_{{ $field }}" value="1" class="size-5 accent-accent"> Retirer</label>
                             @endif
                         </div>
-                        @error($field)<p class="error">{{ $message }}</p>@enderror
+                        <x-error-for :name="$field" />
                     </div>
                 @endforeach
             </div>
-            <p class="help">JPG ou PNG, 8 Mo maximum. Touchez « Enregistrer » en bas pour garder vos changements.</p>
+            <p class="help">Touchez « Enregistrer » en bas pour garder vos changements.</p>
         </fieldset>
-        <script>
-            // Montre tout de suite la photo choisie, avant l'enregistrement.
-            document.querySelectorAll('input[data-preview]').forEach((input) => input.addEventListener('change', () => {
-                const img = document.getElementById(input.dataset.preview);
-                if (!input.files[0]) return;
-                img.src = URL.createObjectURL(input.files[0]);
-                img.classList.remove('hidden');
-                const remove = input.form.elements['remove_' + input.name];
-                if (remove) remove.checked = false;
-            }));
-        </script>
 
         <div class="field">
             <label class="label" for="description">Ce que vous vendez <span class="font-normal text-text-muted">(facultatif)</span></label>
@@ -69,7 +58,7 @@
                 <span class="input-addon">+224</span>
                 <input class="input" id="whatsapp_number" name="whatsapp_number" type="tel" inputmode="tel" value="{{ old('whatsapp_number', substr(phone_display($store->whatsapp_number), 5)) }}" required>
             </div>
-            @error('whatsapp_number')<p class="error">{{ $message }}</p>@enderror
+            <x-error-for name="whatsapp_number" />
         </div>
 
         <div class="field">
@@ -81,8 +70,10 @@
 
         <p class="help mb-4">Lien de la boutique : <span class="font-mono">{{ route('shop.show', $store) }}</span> (il ne change pas, pour ne pas casser vos pubs).</p>
 
+        <p class="error mb-3" data-error="*" role="alert" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">Enregistrer</button>
     </form>
+    @vite('resources/js/formulaires.js')
 
     <form method="POST" action="{{ route('logout') }}" class="px-4 pb-6">
         @csrf
