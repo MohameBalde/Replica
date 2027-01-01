@@ -1,4 +1,26 @@
 <x-layouts.admin title="Produits" wide>
+    {{-- Juste après un ajout : le moment de le faire savoir, avec la photo et le lien. --}}
+    @if ($added)
+        @php
+            $link = route('shop.product', [$currentStore, $added]).'?src=whatsapp';
+            $shareText = session('added_text') ?: $added->name.' : '.gnf($added->fromPrice()).'. Commandez ici 👇';
+        @endphp
+        <section class="card m-4 p-4 lg:mx-4">
+            <div class="flex items-center gap-3">
+                @if ($added->firstImage)
+                    <img src="{{ asset('storage/'.$added->firstImage->thumb_path) }}" alt="" class="size-16 shrink-0 rounded-md object-cover">
+                @endif
+                <p class="min-w-0 flex-1 font-semibold">« {{ $added->name }} » est dans votre boutique.@unless ($added->firstImage) <span class="block text-sm font-normal text-text-muted">Il n'a pas de photo : touchez-le dans la liste pour en ajouter une.</span>@endunless</p>
+            </div>
+            <label class="label mt-3" for="added-text">Faites-le savoir à vos clients</label>
+            <textarea class="input" id="added-text" rows="2" maxlength="300">{{ $shareText }}</textarea>
+            <a href="https://wa.me/?text={{ rawurlencode($shareText."\n".$link) }}" target="_blank" rel="noopener" class="btn btn-whatsapp mt-3"
+               data-partager="added-text" data-link="{{ $link }}" @if ($added->firstImage) data-photo="{{ asset('storage/'.$added->firstImage->path) }}" @endif>
+                <x-icon name="share" :size="20" /> Partager sur WhatsApp
+            </a>
+        </section>
+        @vite('resources/js/produit.js')
+    @endif
     @if (! $currentMember || $currentMember->can_edit_products)
     <div class="p-4 lg:flex lg:flex-row-reverse lg:items-center lg:justify-between">
         <a href="{{ route('admin.products.create') }}" class="btn btn-primary lg:w-auto lg:px-6"><x-icon name="plus" :size="20" /> Ajouter un produit</a>

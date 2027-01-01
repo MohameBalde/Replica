@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'store.available' => \App\Http\Middleware\EnsureStoreIsAvailable::class,
             'team' => \App\Http\Middleware\EnsureUserIsTeam::class,
         ]);
+        $middleware->web(append: [\App\Http\Middleware\KeepForm::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('admin.home'));
         // Proxys de confiance : config/trustedproxy.php (variable TRUSTED_PROXIES).

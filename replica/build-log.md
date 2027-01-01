@@ -1,8 +1,25 @@
 # Journal de construction
 
-App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : quelques petits scripts en ligne).
-Tests : 244 tests, verts sur SQLite et sur MariaDB (au 30 décembre). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
+App : `boutique/` (Laravel 12.78, PHP 8.3, MySQL 8 / MariaDB, Tailwind 4, CSS final 7,8 Ko gzip, pas de framework JS : deux petits fichiers pour les photos, `resources/js/`, et quelques scripts en ligne).
+Tests : 252 tests, verts sur SQLite et sur MariaDB (au 1er janvier 2027). Parcours rejoués dans Chromium de 320 à 1366 px, zéro erreur console.
 Parité (`replica-diff/parity.py`) : **93,9 / 100**, indispensables **22 sur 22**. La note était de 98,1 avant la relecture du modèle le 27 décembre, qui a ajouté 8 fonctions manquantes à la grille (87,8), puis les comptes employés, le jour de livraison, l'import et les prix de gros.
+
+## 2027-01-01 : lot 12, photos des produits fiabilisées et aide IA améliorée
+
+Retours des vendeurs : « l'image ne vient pas » et « c'est la même image qui revient » à partir du deuxième produit. Rejoué dans Chromium avec des photos de 12 et 50 mégapixels.
+
+| cause trouvée | correction |
+| --- | --- |
+| Après un ajout, « Retour » ramenait l'ancien formulaire, avec l'ancienne photo encore attachée et rien pour la voir | la page du formulaire quitte l'historique ; chaque photo choisie est affichée |
+| Un prix oublié, ou une photo de plus de 8 Mo : la page se rechargeait et la photo était perdue sans un mot | envoi sans recharger la page : erreurs sur place, photos et textes gardés ; photo réduite à 1600 px sur le téléphone avant l'envoi |
+| Nouvelle photo sur un produit existant : elle passait derrière l'ancienne | « Mettre en premier », la première est la « Photo principale » |
+| Connexion coupée après l'enregistrement : un deuxième essai créait un double | `form_key` : le même formulaire ne crée qu'un produit |
+| Photo illisible : erreur 500 et produit créé sans photo | photos préparées avant d'écrire la fiche ; HEIC et photos géantes expliqués |
+
+- Même protection pour le logo, la couverture et la **capture de paiement du client** (n° de transaction oublié : la capture reste).
+- « Enregistrer et ajouter un autre » garde la catégorie ; après un ajout, « Partager sur WhatsApp » envoie la photo, le texte et le lien.
+- **IA** (toujours éteinte, pas d'essai avec la vraie API) : jusqu'à 3 photos, catégorie prise dans celles de la boutique, infos à compléter d'un geste, annulation, « autre version » qui connaît la première, texte à partager gardé jusqu'à l'ajout. Un nom tapé par le commerçant n'est jamais remplacé sans son accord.
+- Pour un nouveau formulaire : `data-garder` sur le formulaire, `<x-error-for name="…" />` sous chaque champ, `data-photo` sur un champ photo simple.
 
 ## 2026-12-30 : lot 11, import d'une liste et prix de gros
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Rules\Photo;
 use App\Services\ImageProcessor;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -35,11 +36,10 @@ class StoreSettingsController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'whatsapp_number' => ['required', 'regex:/^2246\d{8}$/'],
             'city' => ['required', Rule::in(StoreSetupController::CITIES)],
-            'logo' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
-            'cover' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
+            'logo' => ['nullable', ...Photo::rules()],
+            'cover' => ['nullable', ...Photo::rules()],
         ], [
             'whatsapp_number.regex' => 'Entrez un numéro WhatsApp guinéen valable.',
-            '*.image' => 'Ce fichier n\'est pas une photo.',
             '*.mimes' => 'Photo en JPG, PNG ou WebP seulement.',
             '*.uploaded' => 'La photo n\'est pas arrivée. Vérifiez votre connexion et réessayez.',
             'logo.max' => 'Logo trop lourd (8 Mo maximum).',

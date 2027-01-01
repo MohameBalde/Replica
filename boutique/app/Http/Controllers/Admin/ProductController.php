@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Store;
+use App\Rules\Photo;
 use App\Services\Catalog;
 use App\Services\ImageProcessor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 /**
  * S14 / S15 : produits, photos et variantes (tailles, couleurs).
@@ -37,6 +41,7 @@ class ProductController extends Controller
         $noPhoto = $request->query('photo') === 'sans';
 
         return view('admin.products.index', [
+            'added' => session('added') ? $all->firstWhere('id', session('added')) : null,
             'total' => $all->count(),
             'withoutPhoto' => $all->whereNull('firstImage')->count(),
             'search' => $search,
@@ -56,18 +61,37 @@ class ProductController extends Controller
         return view('admin.products.form', [
             'product' => new Product(['is_visible' => true]),
             'categories' => $this->currentStore($request)->categories,
+            // Après « Enregistrer et ajouter un autre » : la même catégorie, souvent la bonne.
+            'category' => is_string($request->query('categorie')) ? mb_substr($request->query('categorie'), 0, 80) : null,
         ]);
     }
 
     public function store(Request $request, ImageProcessor $images): RedirectResponse
     {
         $store = $this->currentStore($request);
+        $key = $request->input('form_key');
+        if (! is_string($key) || ! preg_match('/^[a-z0-9-]{8,40}$/i', $key)) {
+            return $this->add($request, $store, $images);
+        }
+
+        // La connexion coupe après l'envoi, le commerçant réessaie : le produit n'est créé qu'une fois.
+        $memo = "produit-ajoute:{$store->id}:{$key}";
+
+        return Cache::lock($memo.':verrou', 60)->block(20, function () use ($request, $store, $images, $memo) {
+            $done = $store->products()->find(Cache::get($memo));
+
+            return $done && $done->name === $request->input('name') ? $this->added($request, $done) : $this->add($request, $store, $images, $memo);
+        });
+    }
+
+    private function add(Request $request, Store $store, ImageProcessor $images, ?string $memo = null): RedirectResponse
+    {
         if (! $store->canAddProduct()) {
             return redirect()->route('admin.subscription')->with('status', $this->limitMessage($request));
         }
         $data = $this->validated($request);
 
-        $product = DB::transaction(function () use ($store, $data) {
+        $product = $this->withPhotos($request, $store, $images, fn (array $photos) => DB::transaction(function () use ($request, $store, $data, $photos) {
             $product = $store->products()->create([
                 'category_id' => Catalog::categoryId($store, $data['category'] ?? null),
                 'name' => $data['name'],
@@ -79,13 +103,28 @@ class ProductController extends Controller
                 'bulk_prices' => $data['bulk_prices'],
             ]);
             Catalog::syncVariants($store, $product, $data['variants']);
+            $this->arrangePhotos($request, $product, $photos);
 
             return $product;
-        });
+        }));
+        if ($memo) {
+            Cache::put($memo, $product->id, now()->addDay());
+        }
 
-        $this->storePhotos($request, $store, $product, $images);
+        return $this->added($request, $product);
+    }
 
-        return redirect()->route('admin.products.index')->with('status', 'Produit ajouté.');
+    /** Retour à la liste avec de quoi partager le produit, ou fiche vide pour le suivant. */
+    private function added(Request $request, Product $product): RedirectResponse
+    {
+        if ($request->boolean('again') && $this->currentStore($request)->canAddProduct()) {
+            return redirect()->route('admin.products.create', array_filter(['categorie' => $product->category?->name]))
+                ->with('status', '« '.$product->name.' » est ajouté. Voici une fiche vide pour le suivant.');
+        }
+        $text = is_string($request->input('share_text')) ? Str::limit(trim($request->input('share_text')), 300, '…') : '';
+
+        return redirect()->route('admin.products.index')->with('status', 'Produit ajouté.')
+            ->with('added', $product->id)->with('added_text', $text);
     }
 
     public function edit(Request $request, int $product): View
@@ -104,7 +143,9 @@ class ProductController extends Controller
         $model = $store->products()->with('variants', 'images')->findOrFail($product);
         $data = $this->validated($request, $model);
 
-        DB::transaction(function () use ($store, $model, $data, $request) {
+        $remove = $model->images->whereIn('id', collect((array) $request->input('remove_images', []))->map(fn ($id) => (int) $id));
+
+        $this->withPhotos($request, $store, $images, fn (array $photos) => DB::transaction(function () use ($store, $model, $data, $request, $photos, $remove) {
             $model->update([
                 'category_id' => Catalog::categoryId($store, $data['category'] ?? null),
                 'name' => $data['name'],
@@ -115,16 +156,14 @@ class ProductController extends Controller
                 'bulk_prices' => $data['bulk_prices'],
             ]);
             Catalog::syncVariants($store, $model, $data['variants']);
-        });
+            $model->images()->whereKey($remove->modelKeys())->delete();
+            $this->arrangePhotos($request, $model, $photos);
+        }));
 
-        // Photos retirées : supprimées du disque aussi.
-        $remove = collect($request->input('remove_images', []))->map(fn ($id) => (int) $id);
-        foreach ($model->images->whereIn('id', $remove) as $image) {
+        // Photos retirées : supprimées du disque aussi, une fois la fiche bien enregistrée.
+        foreach ($remove as $image) {
             Storage::disk('public')->delete([$image->path, $image->thumb_path, ImageProcessor::previewPath($image->path)]);
-            $image->delete();
         }
-
-        $this->storePhotos($request, $store, $model, $images);
 
         return redirect()->route('admin.products.index')->with('status', 'Produit mis à jour.');
     }
@@ -195,7 +234,7 @@ class ProductController extends Controller
             'bulk_rows.*.min' => ['required', 'integer', 'min:2', 'max:'.Product::BULK_MAX_QUANTITY],
             'bulk_rows.*.price' => ['required', 'integer', 'min:1', 'max:10000000000'],
             'photos' => ['array', 'max:'.max(0, self::MAX_PHOTOS - $existingPhotos)],
-            'photos.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
+            'photos.*' => Photo::rules(),
         ], [
             'price.required' => 'Indiquez le prix en GNF.',
             'price.min' => 'Le prix doit être supérieur à 0.',
@@ -210,7 +249,6 @@ class ProductController extends Controller
             'bulk_rows.*.min.max' => 'Prix de gros : à partir de '.Product::BULK_MAX_QUANTITY.' pièces au plus.',
             'bulk_rows.*.price.required' => 'Prix de gros : indiquez le prix d\'une pièce.',
             'photos.max' => 'Maximum '.self::MAX_PHOTOS.' photos par produit.',
-            'photos.*.image' => 'Ce fichier n\'est pas une photo.',
             'photos.*.mimes' => 'Photo en JPG, PNG ou WebP seulement.',
             'photos.*.max' => 'Photo trop lourde (8 Mo maximum).',
         ]);
@@ -255,12 +293,53 @@ class ProductController extends Controller
             'track_stock' => $track, 'variants' => $variants, 'addons' => $addons ?: null, 'bulk_prices' => $bulk ?: null];
     }
 
-    private function storePhotos(Request $request, Store $store, Product $product, ImageProcessor $images): void
+    /**
+     * Prépare les photos reçues AVANT d'écrire la fiche : une photo illisible ne laisse jamais
+     * derrière elle un produit sans photo, et une erreur ne laisse pas de fichier perdu.
+     *
+     * @template T
+     *
+     * @param  callable(list<array{path:string, thumb_path:string}>): T  $save
+     * @return T
+     */
+    private function withPhotos(Request $request, Store $store, ImageProcessor $images, callable $save): mixed
+    {
+        $photos = [];
+        try {
+            foreach (array_values((array) $request->file('photos', [])) as $i => $file) {
+                try {
+                    $photos[] = $images->storeProductPhoto($file, 'stores/'.$store->id.'/products');
+                } catch (RuntimeException) {
+                    throw ValidationException::withMessages(['photos.'.$i => 'La photo '.($i + 1).' est illisible. Retirez-la ou choisissez-en une autre.']);
+                }
+            }
+
+            return $save($photos);
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete(array_merge(...array_map('array_values', $photos)));
+            throw $e;
+        }
+    }
+
+    /**
+     * Ajoute les nouvelles photos et applique l'ordre choisi (« id:12 » : déjà en ligne, « new:0 » : première reçue).
+     * La première est la photo principale. Sans ordre, les nouvelles passent à la suite.
+     */
+    private function arrangePhotos(Request $request, Product $product, array $photos): void
     {
         $position = (int) $product->images()->max('position');
-        foreach ((array) $request->file('photos', []) as $file) {
-            $stored = $images->storeProductPhoto($file, 'stores/'.$store->id.'/products');
-            $product->images()->create($stored + ['position' => ++$position]);
+        $added = [];
+        foreach ($photos as $i => $photo) {
+            $added['new:'.$i] = $product->images()->create($photo + ['position' => ++$position])->id;
+        }
+
+        $current = $product->images()->get()->keyBy('id');
+        $wanted = collect((array) $request->input('order', []))->filter(fn ($t) => is_string($t))
+            ->map(fn ($t) => $added[$t] ?? (int) Str::after($t, 'id:'))->filter(fn ($id) => $current->has($id));
+        foreach ($wanted->concat($current->keys())->unique()->values() as $i => $id) {
+            if ($current[$id]->position !== $i + 1) {
+                $current[$id]->update(['position' => $i + 1]);
+            }
         }
     }
 

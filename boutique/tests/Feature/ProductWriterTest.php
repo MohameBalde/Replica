@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use Psr\Http\Message\RequestInterface;
 use Tests\TestCase;
 
-/** « Écrire ma fiche avec l'IA » : le vrai SDK, avec des réponses préparées (aucun appel payant). */
+/** « Remplir ma fiche avec l'IA » : le vrai SDK, avec des réponses préparées (aucun appel payant). */
 class ProductWriterTest extends TestCase
 {
     use RefreshDatabase;
@@ -64,7 +64,7 @@ class ProductWriterTest extends TestCase
     private function answer(array $fields = [], string $stop = 'end_turn'): Response
     {
         $text = json_encode($fields + [
-            'produit_visible' => true, 'nom' => 'Baskets blanches à lacets', 'description' => "Baskets blanches basses.\nFaciles à porter tous les jours.",
+            'produit_visible' => true, 'nom' => 'Baskets blanches à lacets', 'categorie' => 'Chaussures', 'description' => "Baskets blanches basses.\nFaciles à porter tous les jours.",
             'statut' => 'Nouvelles baskets blanches 👟 Écrivez-moi pour commander.', 'a_completer' => ['Pointures disponibles'],
         ]);
 
@@ -77,15 +77,15 @@ class ProductWriterTest extends TestCase
 
     private function ask(array $data = [])
     {
-        return $this->postJson('/admin/produits/ia', $data + ['photo' => UploadedFile::fake()->image('photo.jpg', 3000, 2000)]);
+        return $this->postJson('/admin/produits/ia', $data + ['photos' => [UploadedFile::fake()->image('photo.jpg', 3000, 2000)]]);
     }
 
     public function test_pro_merchant_gets_texts_to_review_and_nothing_is_saved(): void
     {
         $this->api($this->answer());
-        $this->get('/admin/produits/creer')->assertSee('Écrire à partir de la photo');
+        $this->get('/admin/produits/creer')->assertSee('data-ai-box', false);
         $this->ask(['name' => 'baskets', 'category' => 'Chaussures'])->assertOk()->assertExactJson([
-            'name' => 'Baskets blanches à lacets', 'description' => "Baskets blanches basses.\nFaciles à porter tous les jours.",
+            'name' => 'Baskets blanches à lacets', 'category' => 'Chaussures', 'description' => "Baskets blanches basses.\nFaciles à porter tous les jours.",
             'status' => 'Nouvelles baskets blanches 👟 Écrivez-moi pour commander.', 'missing' => ['Pointures disponibles'], 'remaining' => 59,
         ]);
         $this->assertSame(0, Product::count());
@@ -122,23 +122,31 @@ class ProductWriterTest extends TestCase
         $this->assertArrayNotHasKey('temperature', $body);
     }
 
-    public function test_uses_the_saved_photo_of_the_store_own_product_only(): void
+    public function test_reads_up_to_three_photos_and_refuses_other_files(): void
     {
-        $this->post('/admin/produits', ['name' => 'Sac', 'price' => '1000', 'photos' => [UploadedFile::fake()->image('a.jpg', 600, 600)]]);
-        $this->post('/admin/produits', ['name' => 'Sans photo', 'price' => '1000']);
-        [$with, $without] = Product::orderBy('id')->get();
-        $this->api($this->answer(), $this->answer());
-        $this->postJson('/admin/produits/ia', ['product' => $with->id])->assertOk();
-        $this->postJson('/admin/produits/ia', ['product' => $without->id])->assertStatus(422)->assertJsonFragment(['message' => 'Choisissez d\'abord une photo du produit.']);
-        $this->postJson('/admin/produits/ia', [])->assertStatus(422);
-        $this->postJson('/admin/produits/ia', ['photo' => UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf')])->assertStatus(422);
+        $photo = fn () => UploadedFile::fake()->image('p.jpg', 900, 900);
+        $this->api($this->answer());
+        $this->ask(['photos' => [$photo(), $photo(), $photo()]])->assertOk();
+        $content = json_decode((string) $this->sent[0]['request']->getBody(), true)['messages'][0]['content'];
+        $this->assertSame(['image', 'image', 'image', 'text'], array_column($content, 'type'));
 
-        $other = User::factory()->create();
-        $store = new Store(['name' => 'B', 'slug' => 'b-shop', 'whatsapp_number' => '224621111111']);
-        $store->user()->associate($other)->save();
-        $store->recordSubscription(Plans::PRO, 1, 100000, 'orange_money');
-        $this->actingAs($other)->postJson('/admin/produits/ia', ['product' => $with->id])->assertNotFound();
+        $this->ask(['photos' => [$photo(), $photo(), $photo(), $photo()]])->assertStatus(422);
+        $this->postJson('/admin/produits/ia', [])->assertStatus(422)->assertJsonFragment(['Ajoutez d\'abord une photo du produit.']);
+        $this->ask(['photos' => [UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf')]])->assertStatus(422);
         $this->assertCount(1, $this->sent);
+    }
+
+    public function test_category_comes_from_the_store_and_another_version_knows_the_first(): void
+    {
+        $this->store->categories()->createMany([['name' => 'Sacs & pagnes', 'position' => 1], ['name' => 'CHAUSSURES', 'position' => 2]]);
+        $this->api($this->answer(), $this->answer(['categorie' => 'Électronique']));
+        $this->ask()->assertOk()->assertJsonFragment(['category' => 'CHAUSSURES']); // l'écriture de la boutique
+        $this->ask(['previous' => "Baskets blanches\nDes baskets basses."])->assertOk()->assertJsonFragment(['category' => '']); // pas de catégorie inventée
+
+        $question = fn (int $i) => last(json_decode((string) $this->sent[$i]['request']->getBody(), true)['messages'][0]['content'])['text'];
+        $this->assertStringContainsString('Catégories de la boutique : Sacs & pagnes ; CHAUSSURES', $question(0));
+        $this->assertStringNotContainsString('Version déjà proposée', $question(0));
+        $this->assertStringContainsString("Version déjà proposée, que le commerçant veut changer :\nBaskets blanches\nDes baskets basses.", $question(1));
     }
 
     public function test_only_the_pro_plan_and_only_when_a_key_is_set(): void
@@ -146,7 +154,7 @@ class ProductWriterTest extends TestCase
         $this->store->forceFill(['plan' => Plans::MERCHANT])->save();
         $this->store->refresh();
         $this->ask()->assertForbidden();
-        $this->get('/admin/produits/creer')->assertSee('Compris dans la formule Pro')->assertDontSee('Écrire à partir de la photo');
+        $this->get('/admin/produits/creer')->assertSee('Compris dans la formule Pro')->assertDontSee('data-ai-box', false);
         $this->get('/admin/abonnement')->assertSee('Fiches produits écrites avec l\'IA (60 par mois)');
         $this->get('/confidentialite')->assertSee('Anthropic');
 

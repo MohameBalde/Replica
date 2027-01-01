@@ -89,7 +89,7 @@ class SetupAi extends Command
         $this->info('Essai du modèle « '.AiSettings::MODELS[$model]['label'].' » sur la photo de « '.$photo->product->name.' »…');
         $start = microtime(true);
         try {
-            $text = $writer->write(null, $images->jpeg((string) Storage::disk('public')->get($photo->path)), '', $model);
+            $text = $writer->write(null, [$images->jpeg((string) Storage::disk('public')->get($photo->path))], '', $model);
         } catch (AiUnavailable $e) {
             $cause = $e->getPrevious();
             $this->error($e->getMessage().($cause ? ' ['.Str::limit($cause::class.' '.($cause->status ?? ''), 120).']' : ''));
@@ -99,6 +99,7 @@ class SetupAi extends Command
 
         $usage = AiUsage::latest('id')->first();
         $this->line('Nom         : '.$text['name']);
+        $this->line('Catégorie   : '.$text['category']);
         $this->line('Description : '.$text['description']);
         $this->line('Statut      : '.$text['status']);
         $this->line('À compléter : '.implode(', ', $text['missing']));

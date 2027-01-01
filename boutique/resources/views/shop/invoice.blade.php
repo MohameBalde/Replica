@@ -37,13 +37,13 @@
 
             @if (! $order->isCashOnDelivery() && in_array($order->payment_status, ['unpaid', 'confirming'], true)
                 && $order->payment_proofs_count < \App\Http\Controllers\Shop\InvoiceController::MAX_PROOFS)
-                <form method="POST" action="{{ route('invoice.proof', $order) }}" enctype="multipart/form-data" class="mt-4 rounded-md bg-surface p-3"
-                      onsubmit="this.querySelector('[type=submit]').disabled = true">
+                <form method="POST" action="{{ route('invoice.proof', $order) }}" enctype="multipart/form-data" class="mt-4 rounded-md bg-surface p-3" novalidate data-garder>
                     @csrf
                     <label class="label" for="proof">{{ $order->payment_proofs_count ? 'Envoyer une autre capture' : 'Capture de votre paiement' }}</label>
                     <input class="block w-full text-sm file:mr-3 file:min-h-tap file:rounded-md file:border file:border-border-input file:bg-bg file:px-3 file:font-semibold"
-                           type="file" id="proof" name="proof" accept="image/*" required>
-                    @error('proof')<p class="error">{{ $message }}</p>@enderror
+                           type="file" id="proof" name="proof" accept="image/jpeg,image/png,image/webp" required data-photo="proof-preview">
+                    <img id="proof-preview" alt="Capture choisie" class="mt-3 hidden max-h-60 rounded-md border border-border">
+                    <x-error-for name="proof" />
                     @php $mobileMoney = in_array($order->payment_method_type, \App\Models\PaymentMethod::MOBILE_MONEY, true); @endphp
                     <label class="label mt-3" for="reference">{{ $mobileMoney ? 'N° de transaction' : 'Référence du virement' }} @unless ($mobileMoney)<span class="font-normal text-text-muted">(facultatif)</span>@endunless</label>
                     @if ($mobileMoney)
@@ -53,9 +53,11 @@
                     @endif
                     <input class="input @error('reference') is-invalid @enderror" id="reference" name="reference" maxlength="60" value="{{ old('reference') }}" autocomplete="off" autocapitalize="characters" spellcheck="false"
                            placeholder="{{ $mobileMoney ? 'Recopiez le n° du SMS' : '' }}" @required($mobileMoney)>
-                    @error('reference')<p class="error">{{ $message }}</p>@enderror
+                    <x-error-for name="reference" />
+                    <p class="error" data-error="*" role="alert" hidden></p>
                     <button class="btn btn-secondary mt-3" type="submit">Envoyer la capture</button>
                 </form>
+                @vite('resources/js/formulaires.js')
             @endif
 
             @unless ($manual || $order->isDelivered())
